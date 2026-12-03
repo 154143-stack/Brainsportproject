@@ -3,37 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sterrenfabriek Arcade — VWO 2 Sterrenkunde</title>
+  <title>Sterren-Avontuur VWO 2 — Levenscyclus van Sterren</title>
   <!--
-    Bestand: sterrenvorming.html
-    Doel: Arcade-achtige interactieve webpagina over de vorming van sterren voor VWO 2 (13-14 jaar).
-    Technologie: Pure HTML5, CSS3 en Vanilla JavaScript (werkt direct lokaal zonder server of CDN).
-    Functies:
-      - Levendige sterrenhemel op <canvas> met subtiele parallax, zwevende lichtdeeltjes en pauze bij offscreen / reduced-motion.
-      - 5 fasen met lokale schokgolf- en deeltjesanimaties in de fase-podiums (zonder storende schermflits).
-      - Arcade-HUD met XP-teller, levels en missiedoelen die meegroeien terwijl je fases bezoekt, het Massalab test en de quiz speelt.
-      - Interactief Massalab (schuifregelaar voor massa) + directe VWO 2 quiz met feedback.
-      - Robuuste foutafhandeling bij ontbrekende DOM-elementen of browserfuncties.
+    Bestand: levenscyclus-sterren-avontuur.html
+    Doel: Kleurrijke, spelachtige website-mockup voor VWO 2 (13-14 jaar) op basis van
+          "Levenscyclus van sterren.pdf".
+    Technologie: Pure HTML5, CSS3 en Vanilla JavaScript (werkt lokaal zonder server of build-stap).
+    Bevat:
+      - Ruimte- & avonturenthema met raketten, planeten en dieren-mascottes (SVG).
+      - Alle onderwerpen in de volgorde van de presentatie.
+      - Flip/unlock-kaarten, minigames met live punten & beloningen, en quizknoppen.
+      - Respecteert prefers-reduced-motion en bevat veilige foutafhandeling.
   -->
   <style>
     :root {
-      --bg-deep: #05060f;
-      --bg-surface: rgba(14, 19, 42, 0.8);
-      --bg-surface-strong: rgba(20, 27, 58, 0.95);
-      --text-main: #f4f6ff;
-      --text-muted: #b5bdd8;
-      --accent-purple: #a855f7;
-      --accent-purple-glow: rgba(168, 85, 247, 0.45);
-      --accent-blue: #38bdf8;
-      --accent-blue-glow: rgba(56, 189, 248, 0.42);
-      --accent-orange: #fb923c;
-      --accent-orange-glow: rgba(251, 146, 60, 0.5);
-      --accent-cyan: #22d3ee;
-      --accent-emerald: #34d399;
-      --border-subtle: rgba(148, 163, 216, 0.22);
-      --radius-lg: 22px;
-      --radius-md: 14px;
-      --transition-smooth: 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      --bg-night: #090c24;
+      --bg-card: rgba(20, 27, 64, 0.88);
+      --bg-card-soft: rgba(34, 45, 98, 0.72);
+      --text-light: #f8fafc;
+      --text-dim: #cbd5e1;
+      --pink: #f472b6;
+      --purple: #a855f7;
+      --cyan: #22d3ee;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --mint: #34d399;
+      --border: rgba(255, 255, 255, 0.16);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --ease-bounce: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     *, *::before, *::after {
@@ -47,55 +45,31 @@
     }
 
     body {
-      background-color: var(--bg-deep);
-      color: var(--text-main);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      line-height: 1.65;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(168, 85, 247, 0.24), transparent 40%),
+        radial-gradient(circle at 88% 18%, rgba(34, 211, 238, 0.2), transparent 42%),
+        radial-gradient(circle at 50% 85%, rgba(244, 114, 182, 0.16), transparent 48%),
+        var(--bg-night);
+      color: var(--text-light);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
       overflow-x: hidden;
       min-height: 100vh;
     }
 
-    /* Sterrenhemel op canvas */
-    #starfield-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .ambient-nebula {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 18% 20%, rgba(168, 85, 247, 0.17), transparent 45%),
-        radial-gradient(circle at 82% 26%, rgba(56, 189, 248, 0.14), transparent 45%),
-        radial-gradient(circle at 52% 84%, rgba(251, 146, 60, 0.13), transparent 50%);
-      transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
-      transition: transform 0.25s ease-out;
-    }
-
-    .page-shell {
-      position: relative;
-      z-index: 2;
-    }
-
-    /* Arcade HUD / Navigatie */
-    .top-nav {
+    /* Sticky Adventure HUD */
+    .hud-bar {
       position: sticky;
       top: 0;
-      z-index: 30;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: rgba(7, 10, 24, 0.85);
-      border-bottom: 1px solid var(--border-subtle);
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(9, 12, 36, 0.88);
+      border-bottom: 1px solid var(--border);
       padding: 0.65rem 1rem;
     }
 
-    .top-nav-inner {
+    .hud-inner {
       max-width: 1160px;
       margin: 0 auto;
       display: flex;
@@ -105,812 +79,559 @@
       flex-wrap: wrap;
     }
 
-    .brand-mark {
+    .brand {
       display: inline-flex;
       align-items: center;
-      gap: 0.55rem;
+      gap: 0.5rem;
       font-weight: 850;
-      font-size: 0.98rem;
-      color: var(--text-main);
+      font-size: 1rem;
+      color: var(--text-light);
       text-decoration: none;
     }
 
-    .brand-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple), var(--accent-orange));
-      box-shadow: 0 0 12px var(--accent-blue);
-    }
-
-    .step-pills {
+    .nav-links {
       display: flex;
-      align-items: center;
       gap: 0.35rem;
       overflow-x: auto;
       scrollbar-width: none;
-      padding-bottom: 2px;
     }
 
-    .step-pills::-webkit-scrollbar {
+    .nav-links::-webkit-scrollbar {
       display: none;
     }
 
-    .step-pill {
-      appearance: none;
-      border: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text-muted);
-      padding: 0.36rem 0.68rem;
+    .nav-pill {
+      text-decoration: none;
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid transparent;
+      padding: 0.34rem 0.68rem;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 700;
-      cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.2s ease, background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      transition: transform 0.2s var(--ease-bounce), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
-    .step-pill:hover {
-      transform: translateY(-1px);
-      color: var(--text-main);
-      border-color: rgba(56, 189, 248, 0.5);
+    .nav-pill:hover {
+      transform: translateY(-2px);
+      color: var(--text-light);
+      background: rgba(34, 211, 238, 0.16);
+      border-color: rgba(34, 211, 238, 0.45);
     }
 
-    .step-pill.is-active {
-      color: #060814;
-      background: linear-gradient(135deg, var(--accent-blue), #c084fc, var(--accent-orange));
-      border-color: transparent;
-      box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
-    }
-
-    .hud-stats {
+    .score-panel {
       display: flex;
       align-items: center;
       gap: 0.5rem;
       flex-wrap: wrap;
     }
 
-    .hud-chip {
+    .badge-pill {
       padding: 0.32rem 0.72rem;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 800;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(148, 163, 216, 0.28);
-      color: #e0f2fe;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: var(--amber);
     }
 
-    .hud-chip.xp {
-      border-color: rgba(251, 146, 60, 0.5);
-      color: #fed7aa;
+    .badge-pill.rank {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: var(--mint);
     }
 
     /* Hero */
     .hero {
       max-width: 1160px;
       margin: 0 auto;
-      padding: clamp(3rem, 7.5vw, 5.8rem) 1.25rem 2.8rem;
+      padding: clamp(2.4rem, 6vw, 4.4rem) 1.25rem 2.2rem;
       display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 2.25rem;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 2rem;
       align-items: center;
     }
 
-    .eyebrow {
+    .tag {
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
-      padding: 0.34rem 0.85rem;
+      gap: 0.4rem;
+      background: linear-gradient(90deg, rgba(244, 114, 182, 0.22), rgba(34, 211, 238, 0.22));
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fef08a;
+      padding: 0.32rem 0.85rem;
       border-radius: 999px;
-      background: rgba(168, 85, 247, 0.16);
-      border: 1px solid rgba(168, 85, 247, 0.45);
-      color: #f3e8ff;
       font-size: 0.8rem;
       font-weight: 800;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      margin-bottom: 1rem;
+      margin-bottom: 0.9rem;
     }
 
     h1 {
-      font-size: clamp(2.15rem, 5vw, 3.7rem);
+      font-size: clamp(2rem, 4.8vw, 3.45rem);
       line-height: 1.12;
-      font-weight: 850;
-      letter-spacing: -0.02em;
-      margin-bottom: 1.05rem;
+      font-weight: 900;
+      margin-bottom: 0.95rem;
     }
 
-    .gradient-text {
-      background: linear-gradient(95deg, var(--accent-blue) 0%, #c084fc 52%, var(--accent-orange) 100%);
+    .rainbow-text {
+      background: linear-gradient(90deg, var(--cyan), var(--pink), var(--amber));
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
     }
 
-    .hero-lead {
-      font-size: clamp(1rem, 1.75vw, 1.15rem);
-      color: var(--text-muted);
+    .hero-sub {
+      color: var(--text-dim);
+      font-size: 1.04rem;
       max-width: 58ch;
-      margin-bottom: 1.55rem;
+      margin-bottom: 1.4rem;
     }
 
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.8rem;
-    }
-
-    .btn-primary, .btn-secondary {
+    .btn-fun, .btn-ghost {
       appearance: none;
       border-radius: var(--radius-md);
-      padding: 0.82rem 1.3rem;
+      padding: 0.78rem 1.25rem;
       font-size: 0.94rem;
-      font-weight: 750;
+      font-weight: 800;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 0.45rem;
-      transition: transform 0.2s ease, box-shadow 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+      transition: transform 0.2s var(--ease-bounce), box-shadow 0.25s ease, background-color 0.2s ease;
     }
 
-    .btn-primary {
+    .btn-fun {
       border: none;
-      color: #060814;
-      background: linear-gradient(135deg, var(--accent-blue), #c084fc, var(--accent-orange));
-      box-shadow: 0 8px 26px rgba(168, 85, 247, 0.35);
+      color: #090c24;
+      background: linear-gradient(135deg, var(--cyan), var(--pink), var(--amber));
+      box-shadow: 0 8px 24px rgba(168, 85, 247, 0.35);
     }
 
-    .btn-primary:hover {
+    .btn-fun:hover {
+      transform: translateY(-2px) scale(1.02);
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-light);
+    }
+
+    .btn-ghost:hover {
       transform: translateY(-2px);
-      box-shadow: 0 12px 32px rgba(56, 189, 248, 0.42);
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.14);
     }
 
-    .btn-secondary {
-      border: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-main);
-    }
-
-    .btn-secondary:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent-blue);
-      background: rgba(56, 189, 248, 0.12);
-    }
-
-    /* Missie-kaart in hero */
-    .quest-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
+    /* Mascotte- & Raketkaart */
+    .mascot-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 1.45rem;
-      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
-      display: flex;
-      flex-direction: column;
-      gap: 0.85rem;
+      padding: 1.4rem;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
     }
 
-    .quest-header {
+    .mascot-scene {
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
-      font-weight: 800;
-      font-size: 0.95rem;
+      gap: 0.8rem;
+      margin-bottom: 0.75rem;
     }
 
-    .quest-bar-track {
-      width: 100%;
-      height: 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
+    .float-anim {
+      animation: gentleFloat 4s ease-in-out infinite;
     }
 
-    .quest-bar-fill {
-      height: 100%;
-      width: 20%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-orange));
-      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    .rocket-anim {
+      animation: rocketHover 3.2s ease-in-out infinite;
     }
 
-    .quest-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-      font-size: 0.88rem;
-      color: var(--text-muted);
-    }
-
-    .quest-list li.is-done {
-      color: var(--accent-emerald);
-      font-weight: 650;
-    }
-
-    /* Fase-secties */
-    .story-container {
+    /* Secties met vloeiende overgang */
+    .lesson-wrap {
       max-width: 1160px;
       margin: 0 auto;
-      padding: 0.75rem 1.25rem 3.8rem;
+      padding: 0.5rem 1.25rem 4rem;
       display: flex;
       flex-direction: column;
-      gap: 3.25rem;
+      gap: 2.5rem;
     }
 
-    .phase-section {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
+    .chapter-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: clamp(1.5rem, 3.8vw, 2.5rem);
-      display: grid;
-      grid-template-columns: 1fr 1.05fr;
-      gap: 2rem;
-      align-items: center;
-      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.36);
+      padding: clamp(1.4rem, 3.5vw, 2.2rem);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
       opacity: 0;
-      transform: translateY(32px);
-      transition: opacity var(--transition-smooth), transform var(--transition-smooth), border-color 0.3s ease, box-shadow 0.3s ease;
+      transform: translateY(24px);
+      transition: opacity 0.55s var(--ease-bounce), transform 0.55s var(--ease-bounce), border-color 0.25s ease;
     }
 
-    .phase-section.is-visible {
+    .chapter-card.is-shown {
       opacity: 1;
       transform: translateY(0);
     }
 
-    .phase-section.is-current {
-      border-color: rgba(56, 189, 248, 0.55);
-      box-shadow: 0 22px 60px rgba(10, 15, 36, 0.75), 0 0 28px rgba(168, 85, 247, 0.16);
+    .chapter-card:hover {
+      border-color: rgba(34, 211, 238, 0.45);
     }
 
-    .phase-section:nth-child(even) .phase-stage {
-      order: -1;
+    .chapter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
     }
 
-    .phase-tag {
-      display: inline-block;
-      font-size: 0.76rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 0.28rem 0.72rem;
+    .chapter-title {
+      font-size: clamp(1.35rem, 2.8vw, 1.95rem);
+      font-weight: 850;
+    }
+
+    .layout-hint {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.3rem 0.7rem;
       border-radius: 999px;
-      margin-bottom: 0.65rem;
-      background: rgba(56, 189, 248, 0.14);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-
-    .phase-title {
-      font-size: clamp(1.42rem, 2.9vw, 2.1rem);
-      line-height: 1.2;
-      margin-bottom: 0.8rem;
-    }
-
-    .phase-text {
-      color: var(--text-main);
-      font-size: 0.99rem;
-      margin-bottom: 0.95rem;
-    }
-
-    .glossary-box {
-      background: rgba(255, 255, 255, 0.04);
-      border-left: 3px solid var(--accent-purple);
-      border-radius: 0 var(--radius-md) var(--radius-md) 0;
-      padding: 0.78rem 1rem;
-      margin-bottom: 0.95rem;
-      font-size: 0.91rem;
-      color: var(--text-muted);
-    }
-
-    .glossary-box strong {
+      background: rgba(168, 85, 247, 0.2);
+      border: 1px solid rgba(168, 85, 247, 0.45);
       color: #f3e8ff;
     }
 
-    .fact-card {
-      background: linear-gradient(135deg, rgba(251, 146, 60, 0.12), rgba(168, 85, 247, 0.12));
-      border: 1px solid rgba(251, 146, 60, 0.35);
-      border-radius: var(--radius-md);
-      padding: 0.88rem 1.05rem;
-      font-size: 0.92rem;
-      margin-bottom: 1.15rem;
-    }
-
-    .fact-card strong {
-      color: #fed7aa;
-    }
-
-    .phase-nav-row {
-      display: flex;
-      gap: 0.6rem;
-      flex-wrap: wrap;
-    }
-
-    .btn-step {
-      appearance: none;
-      border: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-main);
-      padding: 0.54rem 0.92rem;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .btn-step:hover {
-      transform: translateY(-1px);
-      border-color: var(--accent-orange);
-      background: rgba(251, 146, 60, 0.15);
-    }
-
-    /* Fase-podiums met lokale animaties */
-    .phase-stage {
-      min-height: 295px;
-      border-radius: var(--radius-md);
-      background: radial-gradient(circle at center, rgba(32, 40, 88, 0.68), rgba(7, 10, 24, 0.94));
-      border: 1px solid rgba(148, 163, 216, 0.2);
-      position: relative;
-      overflow: hidden;
-      display: grid;
-      place-items: center;
-      padding: 1.25rem;
-    }
-
-    /* Fase 1: Koude gas- en stofwolk */
-    .nebula-cloud {
-      width: 198px;
-      height: 156px;
-      border-radius: 58% 42% 52% 48% / 44% 56% 44% 56%;
-      background:
-        radial-gradient(circle at 30% 35%, rgba(56, 189, 248, 0.55), transparent 60%),
-        radial-gradient(circle at 72% 60%, rgba(168, 85, 247, 0.58), transparent 65%),
-        rgba(37, 45, 92, 0.65);
-      filter: blur(2px);
-      box-shadow: 0 0 42px rgba(168, 85, 247, 0.35), inset 0 0 26px rgba(56, 189, 248, 0.3);
-      animation: morphNebula 9s ease-in-out infinite;
-      transform: scale(calc(1.06 - var(--scroll-progress, 0) * 0.12));
-    }
-
-    .dust-speck {
-      position: absolute;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: rgba(224, 242, 254, 0.8);
-      animation: driftSpeck 5.5s ease-in-out infinite;
-    }
-
-    .dust-speck:nth-child(2) { top: 20%; left: 22%; animation-delay: -1s; }
-    .dust-speck:nth-child(3) { top: 70%; left: 26%; animation-delay: -2.4s; background: #f3e8ff; }
-    .dust-speck:nth-child(4) { top: 28%; right: 22%; animation-delay: -3.8s; background: #fed7aa; }
-    .dust-speck:nth-child(5) { bottom: 20%; right: 26%; animation-delay: -5s; }
-
-    /* Fase 2: Samentrekken, draaien en klonteren */
-    .collapse-wrapper {
-      width: 210px;
-      height: 210px;
-      position: relative;
-      display: grid;
-      place-items: center;
-      transform: rotate(calc(var(--scroll-progress, 0) * 150deg));
-      transition: transform 0.25s linear;
-    }
-
-    .collapse-ring {
-      position: absolute;
-      inset: 12px;
-      border-radius: 50%;
-      border: 2px dashed rgba(56, 189, 248, 0.65);
-      animation: spinSlow 9s linear infinite;
-    }
-
-    .clump {
-      position: absolute;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #f3e8ff, var(--accent-purple));
-      box-shadow: 0 0 16px var(--accent-purple-glow);
-      animation: pullInward 3.2s ease-in-out infinite;
-    }
-
-    .clump:nth-child(2) { top: 16px; left: 50%; transform: translateX(-50%); animation-delay: 0s; }
-    .clump:nth-child(3) { bottom: 18px; left: 30%; animation-delay: -0.8s; background: radial-gradient(circle, #e0f2fe, var(--accent-blue)); }
-    .clump:nth-child(4) { top: 46%; right: 16px; animation-delay: -1.6s; }
-    .clump:nth-child(5) { top: 44%; left: 16px; animation-delay: -2.4s; background: radial-gradient(circle, #ffedd5, var(--accent-orange)); }
-
-    /* Fase 3: Protoster */
-    .protostar-wrap {
-      position: relative;
-      width: 215px;
-      height: 215px;
-      display: grid;
-      place-items: center;
-    }
-
-    .accretion-disk {
-      position: absolute;
-      width: 206px;
-      height: 66px;
-      border-radius: 50%;
-      border: 3px solid rgba(251, 146, 60, 0.6);
-      box-shadow: 0 0 22px rgba(251, 146, 60, 0.3);
-      transform: rotate(-16deg) scale(calc(1.08 - var(--scroll-progress, 0) * 0.14));
-      animation: spinDisk 11s linear infinite;
-    }
-
-    .protostar-core {
-      width: 98px;
-      height: 98px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff7ed 0%, #fb923c 50%, #a855f7 94%);
-      box-shadow: 0 0 38px rgba(251, 146, 60, 0.72), 0 0 68px rgba(168, 85, 247, 0.45);
-      transform: scale(calc(0.92 + var(--scroll-progress, 0) * 0.22));
-      animation: pulseCore 2.5s ease-in-out infinite;
-    }
-
-    /* Fase 4: Kernfusie ontsteekt met lokale energie-ring en vonken binnen het podium */
-    .fusion-stage-core {
-      position: relative;
-      width: 220px;
-      height: 220px;
-      display: grid;
-      place-items: center;
-    }
-
-    .fusion-shockwave {
-      position: absolute;
-      width: 118px;
-      height: 118px;
-      border-radius: 50%;
-      border: 3px solid rgba(251, 146, 60, 0.85);
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .fusion-shockwave.is-bursting {
-      animation: localShockwave 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    .fusion-star {
-      width: 114px;
-      height: 114px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fef08a 34%, #fb923c 68%, #a855f7 100%);
-      box-shadow: 0 0 42px rgba(254, 240, 138, 0.85), 0 0 78px rgba(251, 146, 60, 0.65);
-      animation: ignitePulse 2.1s ease-in-out infinite;
-      transition: transform 0.25s ease;
-    }
-
-    .fusion-star.is-boosted {
-      transform: scale(1.22);
-    }
-
-    .fusion-ray {
-      position: absolute;
-      width: 192px;
-      height: 3.5px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.85), transparent);
-      animation: raySpin 8s linear infinite;
-    }
-
-    .fusion-ray:nth-child(2) { transform: rotate(45deg); }
-    .fusion-ray:nth-child(3) { transform: rotate(90deg); }
-    .fusion-ray:nth-child(4) { transform: rotate(135deg); }
-
-    .fusion-spark {
-      position: absolute;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #fef08a;
-      box-shadow: 0 0 10px #fb923c;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .fusion-spark.is-popping {
-      animation: sparkBurst 0.8s ease-out forwards;
-    }
-
-    .fusion-spark:nth-child(6) { --tx: -74px; --ty: -56px; }
-    .fusion-spark:nth-child(7) { --tx: 76px; --ty: -52px; }
-    .fusion-spark:nth-child(8) { --tx: -70px; --ty: 62px; }
-    .fusion-spark:nth-child(9) { --tx: 72px; --ty: 58px; }
-    .fusion-spark:nth-child(10) { --tx: 0px; --ty: -84px; }
-    .fusion-spark:nth-child(11) { --tx: 0px; --ty: 82px; }
-
-    /* Fase 5: Jonge ster met planeetvormende schijf */
-    .young-star-system {
-      position: relative;
-      width: 220px;
-      height: 220px;
-      display: grid;
-      place-items: center;
-    }
-
-    .young-sun {
-      width: 78px;
-      height: 78px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #fef08a 45%, #fb923c 100%);
-      box-shadow: 0 0 34px rgba(254, 240, 138, 0.8), 0 0 62px rgba(56, 189, 248, 0.45);
-      z-index: 2;
-    }
-
-    .protoplanetary-ring {
-      position: absolute;
-      width: 196px;
-      height: 82px;
-      border-radius: 50%;
-      border: 2px solid rgba(56, 189, 248, 0.58);
-      transform: rotate(-18deg);
-    }
-
-    .proto-planet {
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #e0f2fe, var(--accent-blue));
-      box-shadow: 0 0 12px var(--accent-blue);
-      animation: orbitMini 6.5s linear infinite;
-    }
-
-    .proto-planet.second {
-      width: 11px;
-      height: 11px;
-      background: radial-gradient(circle at 30% 30%, #ffedd5, var(--accent-orange));
-      box-shadow: 0 0 10px var(--accent-orange);
-      animation-duration: 10.5s;
-      animation-direction: reverse;
-    }
-
-    /* Lab & Quiz */
-    .lab-and-quiz {
-      max-width: 1160px;
-      margin: 0 auto;
-      padding: 0 1.25rem 4.2rem;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 2rem;
-      align-items: start;
-    }
-
-    .panel-card {
-      background: var(--bg-surface-strong);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: clamp(1.4rem, 3.2vw, 2.2rem);
-      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.4);
-    }
-
-    .panel-title {
-      font-size: clamp(1.3rem, 2.5vw, 1.75rem);
-      margin-bottom: 0.5rem;
-    }
-
-    .panel-desc {
-      color: var(--text-muted);
-      font-size: 0.94rem;
-      margin-bottom: 1.3rem;
-    }
-
-    .slider-block {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 1rem 1.1rem;
+    .lead-copy {
+      color: var(--text-dim);
       margin-bottom: 1.2rem;
     }
 
-    .slider-header {
+    /* Sectie 1: Unlock-kaarten voor sterrenstof */
+    .element-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .unlock-card {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      color: var(--text-light);
+      cursor: pointer;
+      transition: transform 0.22s var(--ease-bounce), border-color 0.22s ease, background-color 0.22s ease;
+    }
+
+    .unlock-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--pink);
+    }
+
+    .unlock-card.is-unlocked {
+      border-color: var(--mint);
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .unlock-title {
+      font-weight: 800;
+      font-size: 1rem;
+      margin-bottom: 0.35rem;
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 0.5rem;
-      margin-bottom: 0.65rem;
-      font-weight: 700;
-    }
-
-    .mass-readout {
-      color: var(--accent-orange);
-      font-size: 1.04rem;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent-orange);
-      cursor: pointer;
-      height: 8px;
-    }
-
-    .sim-preview {
-      display: grid;
-      grid-template-columns: 118px 1fr;
-      gap: 1.1rem;
       align-items: center;
-      background: rgba(7, 10, 24, 0.72);
-      border: 1px solid rgba(148, 163, 216, 0.16);
+    }
+
+    .unlock-detail {
+      font-size: 0.88rem;
+      color: var(--text-dim);
+    }
+
+    /* Sectie 2: Minigame klonten verzamelen */
+    .cloud-arena {
+      position: relative;
+      min-height: 210px;
       border-radius: var(--radius-md);
-      padding: 1.05rem;
-    }
-
-    .sim-star-holder {
-      height: 112px;
-      display: grid;
-      place-items: center;
-    }
-
-    .sim-star-ball {
-      width: 58px;
-      height: 58px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #ffffff, #fb923c 65%, #a855f7);
-      box-shadow: 0 0 26px rgba(251, 146, 60, 0.6);
-      transition: width 0.25s ease, height 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .sim-stats {
+      background:
+        radial-gradient(circle at 25% 35%, rgba(34, 211, 238, 0.22), transparent 50%),
+        radial-gradient(circle at 75% 65%, rgba(168, 85, 247, 0.25), transparent 55%),
+        rgba(8, 12, 30, 0.85);
+      border: 1px dashed rgba(34, 211, 238, 0.45);
+      padding: 1rem;
       display: flex;
       flex-direction: column;
-      gap: 0.38rem;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .clump-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem 0;
+    }
+
+    .gas-clump {
+      appearance: none;
+      border: 2px solid var(--cyan);
+      background: radial-gradient(circle at 30% 30%, #a5f3fc, #6366f1);
+      color: #090c24;
+      font-weight: 850;
+      font-size: 0.84rem;
+      padding: 0.65rem 0.95rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.2s var(--ease-bounce), opacity 0.25s ease;
+    }
+
+    .gas-clump:hover {
+      transform: scale(1.07);
+    }
+
+    .gas-clump.is-merged {
+      opacity: 0.45;
+      border-color: var(--mint);
+      background: rgba(52, 211, 153, 0.25);
+      color: var(--mint);
+      cursor: default;
+      transform: scale(0.96);
+    }
+
+    .arena-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
       font-size: 0.9rem;
     }
 
-    .sim-badge {
-      display: inline-block;
-      align-self: flex-start;
-      padding: 0.22rem 0.65rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 750;
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      margin-bottom: 0.2rem;
+    /* Sectie 3: 4 stappen naar kernfusie */
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1rem;
     }
 
-    /* Quiz */
-    .quiz-item {
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid var(--border-subtle);
+    .step-btn {
+      appearance: none;
+      text-align: left;
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 0.95rem 1rem;
-      margin-bottom: 0.95rem;
+      padding: 0.95rem;
+      color: var(--text-light);
+      cursor: pointer;
+      transition: transform 0.2s var(--ease-bounce), border-color 0.2s ease, background-color 0.2s ease;
     }
 
-    .quiz-q {
-      font-weight: 700;
-      font-size: 0.95rem;
-      margin-bottom: 0.6rem;
+    .step-btn:hover {
+      transform: translateY(-2px);
     }
 
-    .quiz-options {
-      display: flex;
-      flex-direction: column;
-      gap: 0.42rem;
+    .step-btn.is-active {
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.14);
     }
 
-    .quiz-option {
+    .step-stage-box {
+      background: rgba(8, 12, 30, 0.82);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
       display: flex;
       align-items: center;
-      gap: 0.55rem;
-      padding: 0.48rem 0.68rem;
-      border-radius: 9px;
-      border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.03);
-      cursor: pointer;
-      font-size: 0.89rem;
-      transition: background-color 0.2s ease, border-color 0.2s ease;
+      gap: 1.1rem;
+      flex-wrap: wrap;
     }
 
-    .quiz-option:hover {
-      background: rgba(56, 189, 248, 0.1);
-      border-color: rgba(56, 189, 248, 0.35);
+    .core-orb {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 32% 30%, #fef08a, var(--orange), var(--purple));
+      transition: transform 0.35s var(--ease-bounce), background 0.35s ease;
     }
 
-    .quiz-option input {
-      accent-color: var(--accent-purple);
-      cursor: pointer;
+    /* Sectie 4: Hoofdreeks evenwicht & zon */
+    .balance-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      align-items: center;
     }
 
-    .quiz-feedback {
-      margin-top: 1rem;
-      padding: 1rem 1.1rem;
+    .balance-box {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      background: rgba(15, 23, 42, 0.88);
-      font-size: 0.92rem;
+      padding: 1rem;
     }
 
-    .feedback-line {
-      margin-bottom: 0.55rem;
-      padding-bottom: 0.55rem;
-      border-bottom: 1px solid rgba(148, 163, 216, 0.14);
+    .balance-meter {
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin: 0.65rem 0;
     }
 
-    .feedback-line:last-child {
-      margin-bottom: 0;
-      padding-bottom: 0;
-      border-bottom: none;
+    .balance-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, var(--cyan), var(--mint), var(--amber));
+      transition: width 0.3s var(--ease-bounce);
     }
 
-    .tag-good {
-      color: #4ade80;
-      font-weight: 750;
+    /* Sectie 5 & 6: Flip-kaarten voor twee routes */
+    .routes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.2rem;
     }
 
-    .tag-retry {
-      color: #fbbf24;
-      font-weight: 750;
+    .flip-card {
+      perspective: 900px;
+      min-height: 215px;
+      cursor: pointer;
     }
 
-    .site-footer {
-      text-align: center;
-      padding: 1.5rem 1rem 2.4rem;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      border-top: 1px solid var(--border-subtle);
-      background: rgba(5, 6, 15, 0.75);
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 215px;
+      transform-style: preserve-3d;
+      transition: transform 0.55s var(--ease-bounce);
     }
 
-    /* Keyframes */
-    @keyframes spinSlow {
-      to { transform: rotate(360deg); }
+    .flip-card.is-flipped .flip-inner {
+      transform: rotateY(180deg);
     }
 
-    @keyframes spinDisk {
-      to { transform: rotate(344deg) scale(calc(1.08 - var(--scroll-progress, 0) * 0.14)); }
+    .flip-face {
+      position: inset;
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
 
-    @keyframes pulseCore {
-      0%, 100% { transform: scale(0.96); }
-      50% { transform: scale(1.06); }
+    .flip-face.back {
+      transform: rotateY(180deg);
+      background: rgba(30, 41, 92, 0.95);
+      border-color: var(--pink);
     }
 
-    @keyframes morphNebula {
-      0%, 100% { border-radius: 58% 42% 52% 48% / 44% 56% 44% 56%; }
-      50% { border-radius: 43% 57% 46% 54% / 55% 42% 58% 45%; }
+    /* Route-minigame */
+    .sorter-box {
+      background: rgba(8, 12, 30, 0.8);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
     }
 
-    @keyframes driftSpeck {
-      0%, 100% { transform: translate(0, 0); opacity: 0.45; }
-      50% { transform: translate(8px, -10px); opacity: 1; }
+    .sorter-choices {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-top: 0.65rem;
     }
 
-    @keyframes pullInward {
-      0%, 100% { transform: scale(0.85); }
-      50% { transform: scale(1.12); }
+    /* Sectie 7: Recycling & Quiz */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.9rem;
+      margin-top: 0.8rem;
     }
 
-    @keyframes ignitePulse {
-      0%, 100% { transform: scale(0.97); }
-      50% { transform: scale(1.07); }
+    .quiz-box {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
     }
 
-    @keyframes localShockwave {
-      0% { transform: scale(0.85); opacity: 0.95; }
-      100% { transform: scale(1.85); opacity: 0; }
+    .quiz-ans-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      margin-top: 0.45rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-light);
+      font-size: 0.86rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
     }
 
-    @keyframes sparkBurst {
-      0% { transform: translate(0, 0) scale(0.6); opacity: 1; }
-      100% { transform: translate(var(--tx, 40px), var(--ty, -40px)) scale(1.2); opacity: 0; }
+    .quiz-ans-btn:hover {
+      transform: translateX(3px);
+      border-color: var(--cyan);
     }
 
-    @keyframes raySpin {
-      to { transform: rotate(405deg); }
+    .quiz-ans-btn.is-right {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: var(--mint);
+      color: #a7f3d0;
     }
 
-    @keyframes orbitMini {
-      0% { transform: rotate(0deg) translateX(88px) rotate(0deg); }
-      100% { transform: rotate(360deg) translateX(88px) rotate(-360deg); }
+    .quiz-ans-btn.is-wrong {
+      background: rgba(244, 114, 182, 0.2);
+      border-color: var(--pink);
     }
 
-    /* Respecteer prefers-reduced-motion */
+    .sources-note {
+      margin-top: 1rem;
+      font-size: 0.84rem;
+      color: var(--text-dim);
+    }
+
+    .sources-note a {
+      color: var(--cyan);
+    }
+
+    .feedback-msg {
+      margin-top: 0.65rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes rocketHover {
+      0%, 100% { transform: translate(0px, 0px) rotate(-6deg); }
+      50% { transform: translate(4px, -8px) rotate(-2deg); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html {
         scroll-behavior: auto;
@@ -921,941 +642,628 @@
         transition-duration: 0.05s !important;
       }
 
-      .phase-section {
+      .chapter-card {
         opacity: 1 !important;
         transform: none !important;
       }
-
-      .ambient-nebula {
-        transform: none !important;
-      }
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 820px) {
       .hero,
-      .phase-section,
-      .lab-and-quiz {
+      .balance-grid,
+      .routes-grid {
         grid-template-columns: 1fr;
-      }
-
-      .phase-section:nth-child(even) .phase-stage {
-        order: 0;
-      }
-
-      .quest-card {
-        max-width: 440px;
-        margin: 0 auto;
-        width: 100%;
-      }
-    }
-
-    @media (max-width: 540px) {
-      .sim-preview {
-        grid-template-columns: 1fr;
-        justify-items: center;
-        text-align: center;
-      }
-
-      .sim-badge {
-        align-self: center;
       }
     }
   </style>
 </head>
 <body>
-  <canvas id="starfield-canvas" aria-hidden="true"></canvas>
-  <div class="ambient-nebula" aria-hidden="true"></div>
+  <header class="hud-bar">
+    <div class="hud-inner">
+      <a href="#top" class="brand">
+        <span>🚀</span>
+        <span>Sterren-Avontuur · VWO 2</span>
+      </a>
 
-  <div class="page-shell">
-    <header class="top-nav">
-      <div class="top-nav-inner">
-        <a href="#top" class="brand-mark">
-          <span class="brand-dot" aria-hidden="true"></span>
-          <span>Sterrenfabriek Arcade</span>
-        </a>
+      <nav class="nav-links" aria-label="Hoofdstukken">
+        <a href="#sterrenstof" class="nav-pill">1. Sterrenstof</a>
+        <a href="#wolk" class="nav-pill">2. Gaswolk</a>
+        <a href="#protoster-fusie" class="nav-pill">3. Kernfusie</a>
+        <a href="#hoofdreeks" class="nav-pill">4. Hoofdreeks</a>
+        <a href="#routes" class="nav-pill">5–6. Twee Routes</a>
+        <a href="#recycling-quiz" class="nav-pill">7. Recycling &amp; Quiz</a>
+      </nav>
 
-        <nav class="step-pills" aria-label="Fasen van sterrenvorming">
-          <button type="button" class="step-pill is-active" data-target="phase-1">1. Nevel</button>
-          <button type="button" class="step-pill" data-target="phase-2">2. Samentrekken</button>
-          <button type="button" class="step-pill" data-target="phase-3">3. Protoster</button>
-          <button type="button" class="step-pill" data-target="phase-4">4. Kernfusie</button>
-          <button type="button" class="step-pill" data-target="phase-5">5. Jonge ster</button>
-          <button type="button" class="step-pill" data-target="lab-quiz-anchor">Lab &amp; Quiz</button>
-        </nav>
-
-        <div class="hud-stats" aria-label="Spelvoortgang">
-          <span id="level-chip" class="hud-chip">Level 1 · Wolkverkenner</span>
-          <span id="xp-chip" class="hud-chip xp">0 XP</span>
-        </div>
+      <div class="score-panel" aria-live="polite">
+        <span id="points-badge" class="badge-pill">⭐ 0 Sterrenpunten</span>
+        <span id="rank-badge" class="badge-pill rank">🦊 Ruimte-Cadet</span>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <section id="top" class="hero">
-      <div>
-        <span class="eyebrow">Arcade Sterrenkunde · VWO 2</span>
-        <h1>Speel mee met de <span class="gradient-text">geboorte van een ster</span></h1>
-        <p class="hero-lead">
-          Verdien XP door alle vijf fasen van sterrenvorming te ontdekken, te experimenteren met massa in het lab en de quiz te halen. Gebruik scrollen, klikknoppen of <kbd>←</kbd> / <kbd>→</kbd>.
-        </p>
-        <div class="hero-actions">
-          <button type="button" id="start-journey-btn" class="btn-primary">Start Missie (Fase 1)</button>
-          <a href="#lab-quiz-anchor" class="btn-secondary">Naar Massalab &amp; Quiz</a>
-        </div>
+  <section id="top" class="hero">
+    <div>
+      <span class="tag">🪐 Missie: Levenscyclus van Sterren</span>
+      <h1>Van koude stofwolk tot <span class="rainbow-text">stralende ster</span></h1>
+      <p class="hero-sub">
+        Ga op ruimtereis met Raket-Poes en Kosmo-Vos! Ontgrendel bouwstenen, verzamel gaswolken, test het evenwicht van sterren en verdien punten met minigames en quizvragen.
+      </p>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="#sterrenstof" class="btn-fun">Start de Missie →</a>
+        <a href="#recycling-quiz" class="btn-ghost">Direct naar de Quiz</a>
       </div>
+    </div>
 
-      <aside class="quest-card" aria-label="Missievoortgang">
-        <div class="quest-header">
-          <span>Sterrenmissie</span>
-          <span id="quest-percent">20%</span>
-        </div>
-        <div class="quest-bar-track" aria-hidden="true">
-          <div id="quest-bar-fill" class="quest-bar-fill"></div>
-        </div>
-        <ul class="quest-list">
-          <li id="mission-phases" class="is-done">✓ Verken alle 5 fasen van gaswolk tot ster</li>
-          <li id="mission-lab">○ Test lichte én zware sterren in het Massalab</li>
-          <li id="mission-quiz">○ Rond de VWO 2 Sterrenquiz af</li>
-        </ul>
-      </aside>
-    </section>
-
-    <main class="story-container">
-      <!-- FASE 1 -->
-      <article id="phase-1" class="phase-section" data-phase="1">
-        <div>
-          <span class="phase-tag">Fase 1 van 5 · +20 XP bij ontdekken</span>
-          <h2 class="phase-title">Een enorme koude gas- en stofwolk (nevel)</h2>
-          <p class="phase-text">
-            Tussen de sterren is de ruimte niet leeg. Daar drijven enorme wolken van vooral waterstofgas, een beetje helium en fijne stofdeeltjes. Het is er ijskoud (vaak rond −250 °C) en alles beweegt nog traag.
-          </p>
-          <div class="glossary-box">
-            <strong>Begrip — Nevel (interstellaire wolk):</strong> een gigantische wolk van gas en stofdeeltjes tussen sterren.
-          </div>
-          <div class="fact-card">
-            <strong>Wist je dat?</strong> In zo’n nevel zit vaak genoeg materiaal om honderden of zelfs duizenden sterren te bouwen.
-          </div>
-          <div class="phase-nav-row">
-            <button type="button" class="btn-step" data-go="phase-2">Volgende fase: samentrekken →</button>
-          </div>
-        </div>
-        <div class="phase-stage" aria-label="Animatie van een koude gas- en stofwolk">
-          <div class="nebula-cloud"></div>
-          <span class="dust-speck" aria-hidden="true"></span>
-          <span class="dust-speck" aria-hidden="true"></span>
-          <span class="dust-speck" aria-hidden="true"></span>
-          <span class="dust-speck" aria-hidden="true"></span>
-        </div>
-      </article>
-
-      <!-- FASE 2 -->
-      <article id="phase-2" class="phase-section" data-phase="2">
-        <div>
-          <span class="phase-tag">Fase 2 van 5 · +20 XP bij ontdekken</span>
-          <h2 class="phase-title">De wolk trekt samen, draait en klontert</h2>
-          <p class="phase-text">
-            Als een deel van de wolk zwaar genoeg wordt—bijvoorbeeld door een schokgolf in de buurt—wint de zwaartekracht. Gas en stof vallen naar binnen, de wolk gaat sneller draaien en splitst op in dichtere klonten.
-          </p>
-          <div class="glossary-box">
-            <strong>Begrip — Zwaartekracht:</strong> de aantrekkende kracht tussen massa’s; meer massa dicht bij elkaar geeft sterkere aantrekking.
-          </div>
-          <div class="fact-card">
-            <strong>Denkvraag:</strong> Waarom draait een schaatser sneller als ze haar armen intrekt? Een samentrekkende wolk doet precies hetzelfde!
-          </div>
-          <div class="phase-nav-row">
-            <button type="button" class="btn-step" data-go="phase-1">← Vorige</button>
-            <button type="button" class="btn-step" data-go="phase-3">Volgende fase: protoster →</button>
-          </div>
-        </div>
-        <div class="phase-stage" aria-label="Animatie van een samentrekkende en draaiende wolk met klonten">
-          <div class="collapse-wrapper">
-            <div class="collapse-ring"></div>
-            <span class="clump" aria-hidden="true"></span>
-            <span class="clump" aria-hidden="true"></span>
-            <span class="clump" aria-hidden="true"></span>
-            <span class="clump" aria-hidden="true"></span>
-          </div>
-        </div>
-      </article>
-
-      <!-- FASE 3 -->
-      <article id="phase-3" class="phase-section" data-phase="3">
-        <div>
-          <span class="phase-tag">Fase 3 van 5 · +20 XP bij ontdekken</span>
-          <h2 class="phase-title">De protoster: het centrum wordt dichter en heter</h2>
-          <p class="phase-text">
-            In het midden van een klont wordt het gas steeds dichter op elkaar geperst. Deeltjes botsen vaker en harder tegen elkaar aan, waardoor de temperatuur stijgt. Rond de hete kern blijft een draaiende schijf over.
-          </p>
-          <div class="glossary-box">
-            <strong>Begrip — Protoster:</strong> een jonge kern in wording die warm wordt door samentrekking, nog vóórdat kernfusie start.
-          </div>
-          <div class="fact-card">
-            <strong>Wist je dat?</strong> Een protoster straalt veel warmtestraling (infrarood) uit en is soms nog deels verscholen achter dikke stofbanden.
-          </div>
-          <div class="phase-nav-row">
-            <button type="button" class="btn-step" data-go="phase-2">← Vorige</button>
-            <button type="button" class="btn-step" data-go="phase-4">Volgende fase: kernfusie →</button>
-          </div>
-        </div>
-        <div class="phase-stage" aria-label="Animatie van een protoster met schijf">
-          <div class="protostar-wrap">
-            <div class="accretion-disk"></div>
-            <div class="protostar-core"></div>
-          </div>
-        </div>
-      </article>
-
-      <!-- FASE 4 -->
-      <article id="phase-4" class="phase-section" data-phase="4">
-        <div>
-          <span class="phase-tag">Fase 4 van 5 · +25 XP bij ontdekken</span>
-          <h2 class="phase-title">Kernfusie ontsteekt: waterstof wordt helium</h2>
-          <p class="phase-text">
-            In de kern loopt de temperatuur op tot zo’n 15 miljoen °C bij enorme druk. Waterstofkernen smelten nu samen tot heliumkernen. Hierbij komt veel energie vrij die als licht en warmte naar buiten straalt.
-          </p>
-          <div class="glossary-box">
-            <strong>Begrip — Kernfusie:</strong> het samensmelten van lichte atoomkernen (zoals waterstof) tot een zwaardere kern (zoals helium) met energie-afgifte.
-          </div>
-          <div class="fact-card">
-            <strong>Prikkelend feit:</strong> Onze zon zet elke seconde ongeveer 600 miljoen ton waterstof om in helium.
-          </div>
-          <div class="phase-nav-row">
-            <button type="button" class="btn-step" data-go="phase-3">← Vorige</button>
-            <button type="button" id="pulse-fusion-btn" class="btn-step">⚡ Energiepuls in de ster</button>
-            <button type="button" class="btn-step" data-go="phase-5">Volgende fase: jonge ster →</button>
-          </div>
-        </div>
-        <div class="phase-stage" aria-label="Animatie van een ster waarin kernfusie is ontstoken">
-          <div class="fusion-stage-core">
-            <span class="fusion-ray" aria-hidden="true"></span>
-            <span class="fusion-ray" aria-hidden="true"></span>
-            <span class="fusion-ray" aria-hidden="true"></span>
-            <span class="fusion-ray" aria-hidden="true"></span>
-            <span id="fusion-shockwave" class="fusion-shockwave" aria-hidden="true"></span>
-            <span class="fusion-spark" aria-hidden="true"></span>
-            <span class="fusion-spark" aria-hidden="true"></span>
-            <span class="fusion-spark" aria-hidden="true"></span>
-            <span class="fusion-spark" aria-hidden="true"></span>
-            <span class="fusion-spark" aria-hidden="true"></span>
-            <span class="fusion-spark" aria-hidden="true"></span>
-            <div id="fusion-star" class="fusion-star"></div>
-          </div>
-        </div>
-      </article>
-
-      <!-- FASE 5 -->
-      <article id="phase-5" class="phase-section" data-phase="5">
-        <div>
-          <span class="phase-tag">Fase 5 van 5 · +25 XP bij ontdekken</span>
-          <h2 class="phase-title">Een jonge ster met een schijf van gas en stof</h2>
-          <p class="phase-text">
-            De jonge ster schijnt krachtig en blaast overtollig gas weg. In de overgebleven schijf klonteren stofdeeltjes samen tot grotere brokken—de bouwstenen waaruit later planeten kunnen groeien.
-          </p>
-          <div class="glossary-box">
-            <strong>Begrip — Protoplanetaire schijf:</strong> een draaiende schijf van gas en stof rond een jonge ster waarin planeten ontstaan.
-          </div>
-          <div class="fact-card">
-            <strong>Denkvraag:</strong> Waar komen de zwaardere bouwstenen van rotsplaneten zoals de aarde vandaan? Uit eerdere sterren die hun materiaal de ruimte in stuurden!
-          </div>
-          <div class="phase-nav-row">
-            <button type="button" class="btn-step" data-go="phase-4">← Vorige</button>
-            <button type="button" class="btn-step" data-go="lab-quiz-anchor">Naar Massalab &amp; Quiz →</button>
-          </div>
-        </div>
-        <div class="phase-stage" aria-label="Animatie van een jonge ster met schijf en bewegende planeten in wording">
-          <div class="young-star-system">
-            <div class="protoplanetary-ring"></div>
-            <span class="proto-planet" aria-hidden="true"></span>
-            <span class="proto-planet second" aria-hidden="true"></span>
-            <div class="young-sun"></div>
-          </div>
-        </div>
-      </article>
-    </main>
-
-    <!-- MASSALAB & QUIZ -->
-    <section id="lab-quiz-anchor" class="lab-and-quiz" aria-label="Interactief onderzoek en quiz">
-      <div class="panel-card">
-        <span class="phase-tag">Interactief experiment · +15 XP</span>
-        <h2 class="panel-title">Massalab: verander de wolkmassa</h2>
-        <p class="panel-desc">
-          Schuif met de massa (in zonsmassa’s, <em>M</em><sub>☉</sub>) en zie wat er gebeurt met de ster.
-        </p>
-
-        <div class="slider-block">
-          <div class="slider-header">
-            <label for="mass-slider">Massa van de kern / ster</label>
-            <span id="mass-value" class="mass-readout">1.0 Zonsmassa</span>
-          </div>
-          <input id="mass-slider" type="range" min="0.1" max="15" step="0.1" value="1.0" />
-        </div>
-
-        <div class="sim-preview">
-          <div class="sim-star-holder">
-            <div id="sim-star-ball" class="sim-star-ball" aria-hidden="true"></div>
-          </div>
-          <div class="sim-stats">
-            <span id="sim-badge" class="sim-badge">Gele dwerg (zoals onze zon)</span>
-            <div id="sim-outcome"><strong>Resultaat:</strong> Stabiele waterstoffusie tot helium.</div>
-            <div id="sim-lifespan"><strong>Levensduur:</strong> ongeveer 10 miljard jaar.</div>
-            <div id="sim-color"><strong>Licht:</strong> warm geel-wit.</div>
-          </div>
-        </div>
+    <aside class="mascot-card" aria-label="Ruimtemascottes">
+      <div class="mascot-scene">
+        <!-- SVG Planeet -->
+        <svg class="float-anim" width="68" height="68" viewBox="0 0 68 68" aria-label="Kleurrijke planeet">
+          <circle cx="34" cy="34" r="18" fill="#a855f7" />
+          <ellipse cx="34" cy="36" rx="30" ry="8" fill="none" stroke="#22d3ee" stroke-width="3.5" transform="rotate(-18 34 36)" />
+        </svg>
+        <!-- SVG Raket -->
+        <svg class="rocket-anim" width="76" height="76" viewBox="0 0 76 76" aria-label="Raket">
+          <path d="M44 14 C56 18, 60 32, 54 44 L36 62 L28 48 L14 40 L32 22 C36 18, 40 15, 44 14 Z" fill="#f8fafc" stroke="#22d3ee" stroke-width="2.5" />
+          <circle cx="44" cy="30" r="6" fill="#22d3ee" />
+          <path d="M24 52 L16 60 L28 56 Z" fill="#fb923c" />
+        </svg>
+        <!-- SVG Dierenmascotte (Kosmo-Vos) -->
+        <svg class="float-anim" width="72" height="72" viewBox="0 0 72 72" aria-label="Kosmo-Vos mascotte">
+          <polygon points="16,28 24,10 34,24" fill="#fb923c" />
+          <polygon points="56,28 48,10 38,24" fill="#fb923c" />
+          <circle cx="36" cy="38" r="18" fill="#fb923c" />
+          <circle cx="30" cy="36" r="2.6" fill="#090c24" />
+          <circle cx="42" cy="36" r="2.6" fill="#090c24" />
+          <polygon points="36,41 33,45 39,45" fill="#f472b6" />
+        </svg>
       </div>
+      <p style="font-weight: 800; font-size: 0.98rem;">Klaar voor lancering?</p>
+      <p style="color: var(--text-dim); font-size: 0.86rem;">
+        Elke klik op een kaart, minigame of quizvraag telt mee voor je Sterrenpunten!
+      </p>
+    </aside>
+  </section>
 
-      <div class="panel-card">
-        <span class="phase-tag">Kennischeck · tot +40 XP</span>
-        <h2 class="panel-title">VWO 2 Sterrenquiz</h2>
-        <p class="panel-desc">Beantwoord de vier vragen en krijg direct uitleg.</p>
+  <main class="lesson-wrap">
+    <!-- 1. STERRENSTOF -->
+    <section id="sterrenstof" class="chapter-card" data-reveal>
+      <div class="chapter-top">
+        <div>
+          <span class="tag">Hoofdstuk 1 · Sterrenstof</span>
+          <h2 class="chapter-title">Wij dragen sterrenstof met ons mee</h2>
+        </div>
+        <span class="layout-hint">Interactief: Klik-om-te-ontgrendelen kaarten (+15 pt/kaart)</span>
+      </div>
+      <p class="lead-copy">
+        Veel atomen in ons lichaam—zoals koolstof, zuurstof en ijzer—hebben een sterrenverleden. Waterstof ontstond grotendeels al kort na de oerknal. Klik op de bouwstenen om hun verhaal te ontgrendelen!
+      </p>
 
-        <form id="star-quiz-form">
-          <div class="quiz-item">
-            <p class="quiz-q">1. Welke kracht trekt een koude gas- en stofwolk samen?</p>
-            <div class="quiz-options">
-              <label class="quiz-option"><input type="radio" name="q1" value="a" /> Zwaartekracht</label>
-              <label class="quiz-option"><input type="radio" name="q1" value="b" /> Aardmagnetisme</label>
-              <label class="quiz-option"><input type="radio" name="q1" value="c" /> Geluidsdruk in vacuüm</label>
-            </div>
-          </div>
+      <div class="element-grid">
+        <button type="button" class="unlock-card" data-unlock="el-c" data-pts="15">
+          <div class="unlock-title"><span>✨ Koolstof (C)</span><span class="state-lbl">Klik (+15)</span></div>
+          <p class="unlock-detail" data-hidden="Gemaakt in sterren en een belangrijke bouwsteen voor leven op aarde.">Klik om dit element te ontgrendelen.</p>
+        </button>
 
-          <div class="quiz-item">
-            <p class="quiz-q">2. Wat gebeurt er in de kern als kernfusie ontsteekt?</p>
-            <div class="quiz-options">
-              <label class="quiz-option"><input type="radio" name="q2" value="a" /> Helium verandert in ijzerstof zonder energie</label>
-              <label class="quiz-option"><input type="radio" name="q2" value="b" /> Waterstofkernen smelten samen tot helium met energie-afgifte</label>
-              <label class="quiz-option"><input type="radio" name="q2" value="c" /> De kern koelt af tot −250 °C</label>
-            </div>
-          </div>
+        <button type="button" class="unlock-card" data-unlock="el-o" data-pts="15">
+          <div class="unlock-title"><span>💨 Zuurstof (O)</span><span class="state-lbl">Klik (+15)</span></div>
+          <p class="unlock-detail" data-hidden="Ontstaan in sterren; onmisbaar in water en in de lucht die we inademen.">Klik om dit element te ontgrendelen.</p>
+        </button>
 
-          <div class="quiz-item">
-            <p class="quiz-q">3. Wat is een protoster?</p>
-            <div class="quiz-options">
-              <label class="quiz-option"><input type="radio" name="q3" value="a" /> Een oude stervende rode reus</label>
-              <label class="quiz-option"><input type="radio" name="q3" value="b" /> Een hete, dichte kern in wording vóórdat stabiele kernfusie start</label>
-              <label class="quiz-option"><input type="radio" name="q3" value="c" /> Een planetoïde in de ruimte</label>
-            </div>
-          </div>
+        <button type="button" class="unlock-card" data-unlock="el-fe" data-pts="15">
+          <div class="unlock-title"><span>⚙️ IJzer (Fe)</span><span class="state-lbl">Klik (+15)</span></div>
+          <p class="unlock-detail" data-hidden="Onder andere verspreid wanneer zware sterren explosief eindigen.">Klik om dit element te ontgrendelen.</p>
+        </button>
 
-          <div class="quiz-item">
-            <p class="quiz-q">4. Waaruit kunnen planeten ontstaan rond een jonge ster?</p>
-            <div class="quiz-options">
-              <label class="quiz-option"><input type="radio" name="q4" value="a" /> Uit de schijf van gas en stof rond de jonge ster</label>
-              <label class="quiz-option"><input type="radio" name="q4" value="b" /> Uit zwarte gaten</label>
-              <label class="quiz-option"><input type="radio" name="q4" value="c" /> Uit lege ruimte zonder stof</label>
-            </div>
-          </div>
-
-          <div class="phase-nav-row">
-            <button type="submit" class="btn-primary">Controleer antwoorden</button>
-            <button type="button" id="reset-quiz-btn" class="btn-secondary">Wis antwoorden</button>
-          </div>
-        </form>
-
-        <div id="quiz-feedback" class="quiz-feedback" hidden aria-live="polite"></div>
+        <button type="button" class="unlock-card" data-unlock="el-h" data-pts="15">
+          <div class="unlock-title"><span>🌌 Waterstof (H)</span><span class="state-lbl">Klik (+15)</span></div>
+          <p class="unlock-detail" data-hidden="Uitzondering: grotendeels ontstaan kort na de oerknal en dé brandstof van sterren.">Klik om dit element te ontgrendelen.</p>
+        </button>
       </div>
     </section>
 
-    <footer class="site-footer">
-      Sterrenfabriek Arcade · VWO 2 Sterrenkunde · HTML, CSS &amp; Vanilla JavaScript.
-    </footer>
-  </div>
+    <!-- 2. EEN STER BEGINT ALS EEN WOLK -->
+    <section id="wolk" class="chapter-card" data-reveal>
+      <div class="chapter-top">
+        <div>
+          <span class="tag">Hoofdstuk 2 · Koude gaswolk</span>
+          <h2 class="chapter-title">Een ster begint als een wolk</h2>
+        </div>
+        <span class="layout-hint">Minigame: Trek gaswolken samen (+10 pt/klont)</span>
+      </div>
+      <p class="lead-copy">
+        In de ruimte zweven koude wolken van gas en stof (vooral waterstof en helium). Door <strong>zwaartekracht</strong> trekt het gas samen tot klonten. Tik op de klonten om ze samen te trekken!
+      </p>
+
+      <div class="cloud-arena">
+        <div class="clump-pool" id="clump-pool">
+          <button type="button" class="gas-clump" data-clump="1">☁️ Waterstof-klont</button>
+          <button type="button" class="gas-clump" data-clump="2">🫧 Helium-wolkje</button>
+          <button type="button" class="gas-clump" data-clump="3">✨ Stof-deeltjes</button>
+          <button type="button" class="gas-clump" data-clump="4">🪐 Zwaartekracht-kern</button>
+        </div>
+        <div class="arena-footer">
+          <span id="clump-status">Samengeklonterd: 0 / 4 klonten</span>
+          <button type="button" id="reset-clumps-btn" class="btn-ghost">Opnieuw verstrooien</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. VAN WOLK NAAR GLOEIENDE KERN -->
+    <section id="protoster-fusie" class="chapter-card" data-reveal>
+      <div class="chapter-top">
+        <div>
+          <span class="tag">Hoofdstuk 3 · Van wolk naar kern</span>
+          <h2 class="chapter-title">Van wolk naar gloeiende kern</h2>
+        </div>
+        <span class="layout-hint">Interactief: 4-stappen klikpad (+10 pt/stap)</span>
+      </div>
+      <p class="lead-copy">
+        Volg de vier stappen van de presentatie: van samentrekkende gaswolk tot het moment dat kernfusie start.
+      </p>
+
+      <div class="steps-row">
+        <button type="button" class="step-btn is-active" data-step="0">
+          <strong>1. Gaswolk trekt samen</strong><br />
+          <span style="font-size: 0.84rem; color: var(--text-dim);">Zwaartekracht trekt gas en stof samen.</span>
+        </button>
+        <button type="button" class="step-btn" data-step="1">
+          <strong>2. Protoster ontstaat</strong><br />
+          <span style="font-size: 0.84rem; color: var(--text-dim);">Het hart wordt dichter en warmer.</span>
+        </button>
+        <button type="button" class="step-btn" data-step="2">
+          <strong>3. Miljoenen graden</strong><br />
+          <span style="font-size: 0.84rem; color: var(--text-dim);">Temperatuur stijgt tot miljoenen graden.</span>
+        </button>
+        <button type="button" class="step-btn" data-step="3">
+          <strong>4. Kernfusie start</strong><br />
+          <span style="font-size: 0.84rem; color: var(--text-dim);">Waterstof wordt helium en geeft energie.</span>
+        </button>
+      </div>
+
+      <div class="step-stage-box">
+        <div id="step-orb" class="core-orb" aria-hidden="true"></div>
+        <div>
+          <div id="step-heading" style="font-weight: 850; font-size: 1.05rem;">Stap 1: Gaswolk trekt samen</div>
+          <p id="step-desc" style="color: var(--text-dim); font-size: 0.92rem;">
+            Zwaartekracht laat gas en stof samentrekken tot een dichter centrum.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. HET LANGE STABIELE LEVEN -->
+    <section id="hoofdreeks" class="chapter-card" data-reveal>
+      <div class="chapter-top">
+        <div>
+          <span class="tag">Hoofdstuk 4 · De hoofdreeks</span>
+          <h2 class="chapter-title">Het lange stabiele leven: sterren in evenwicht</h2>
+        </div>
+        <span class="layout-hint">Interactief: Balansmeter &amp; massakiezer (+15 pt)</span>
+      </div>
+      <p class="lead-copy">
+        Op de <strong>hoofdreeks</strong> zet een ster waterstof om in helium. <strong>Zwaartekracht</strong> trekt naar binnen en <strong>druk</strong> duwt naar buiten: samen vormen ze een <strong>evenwicht</strong>. Hoe meer massa, hoe sneller de brandstof opraakt!
+      </p>
+
+      <div class="balance-grid">
+        <div class="balance-box">
+          <strong>Evenwicht: Zwaartekracht ↔ Druk</strong>
+          <div class="balance-meter" aria-hidden="true">
+            <div id="balance-fill" class="balance-fill"></div>
+          </div>
+          <p id="balance-text" style="font-size: 0.9rem; color: var(--text-dim);">
+            Evenwicht = stabiele ster op de hoofdreeks.
+          </p>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.7rem;">
+            <button type="button" class="btn-ghost" id="btn-gravity">← Meer zwaartekracht</button>
+            <button type="button" class="btn-ghost" id="btn-balance">⚖️ Herstel evenwicht</button>
+            <button type="button" class="btn-ghost" id="btn-pressure">Meer druk →</button>
+          </div>
+        </div>
+
+        <div class="balance-box">
+          <strong>De zon als voorbeeld</strong>
+          <p style="font-size: 0.92rem; color: var(--text-dim); margin-top: 0.45rem;">
+            • Leeftijd nu: <strong>4,6 miljard jaar</strong><br />
+            • Nog circa <strong>5 miljard jaar</strong> op de hoofdreeks<br />
+            • Zware sterren leven kort maar fel omdat hun brandstof razendsnel opgaat.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 & 6. TWEE ROUTES: ZONACHTIGE STER & ZWARE STER -->
+    <section id="routes" class="chapter-card" data-reveal>
+      <div class="chapter-top">
+        <div>
+          <span class="tag">Hoofdstuk 5 &amp; 6 · Eén begin, twee eindes</span>
+          <h2 class="chapter-title">Zonachtige route vs. Zware-ster-route</h2>
+        </div>
+        <span class="layout-hint">Interactief: Flip-kaarten (+15 pt) + Route-sorter (+20 pt)</span>
+      </div>
+      <p class="lead-copy">
+        Alle sterren beginnen in een gaswolk, maar hun <strong>massa</strong> bepaalt het einde. Klik op beide kaarten om ze om te draaien!
+      </p>
+
+      <div class="routes-grid">
+        <div class="flip-card" data-flip="sun" role="button" tabindex="0" aria-label="Flipkaart zonachtige route">
+          <div class="flip-inner">
+            <div class="flip-face">
+              <div>
+                <span class="tag">☀️ Zonachtige route</span>
+                <h3 style="font-size: 1.15rem; margin-top: 0.3rem;">Huidige zon → Rode reus → Planetaire nevel → Witte dwerg</h3>
+              </div>
+              <p style="font-size: 0.85rem; color: var(--amber); font-weight: 700;">Klik om te omdraaien (+15 pt)</p>
+            </div>
+            <div class="flip-face back">
+              <div>
+                <strong style="color: var(--amber);">Wat gebeurt er met onze zon?</strong>
+                <p style="font-size: 0.88rem; color: var(--text-dim); margin-top: 0.4rem;">
+                  Als waterstof in de kern opraakt wordt het een <strong>rode reus</strong>. De buitenlagen verspreiden zich als een <strong>planetaire nevel</strong> en een hete, aardgrote <strong>witte dwerg</strong> koelt langzaam af.
+                </p>
+              </div>
+              <span style="font-size: 0.8rem; color: var(--mint);">✓ Bekeken</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flip-card" data-flip="heavy" role="button" tabindex="0" aria-label="Flipkaart zware-ster-route">
+          <div class="flip-inner">
+            <div class="flip-face">
+              <div>
+                <span class="tag">💥 Zware-ster-route</span>
+                <h3 style="font-size: 1.15rem; margin-top: 0.3rem;">Rode superreus → Supernova → Neutronenster of Zwart gat</h3>
+              </div>
+              <p style="font-size: 0.85rem; color: var(--amber); font-weight: 700;">Klik om te omdraaien (+15 pt)</p>
+            </div>
+            <div class="flip-face back">
+              <div>
+                <strong style="color: var(--pink);">Explosief einde van een zware ster</strong>
+                <p style="font-size: 0.88rem; color: var(--text-dim); margin-top: 0.4rem;">
+                  Een <strong>rode superreus</strong> met een ijzeren kern (geen fusie-energie meer) eindigt in een <strong>supernova</strong>. Overblijfsel: extreem dichte <strong>neutronenster/pulsar</strong> of een <strong>zwart gat</strong>.
+                </p>
+              </div>
+              <span style="font-size: 0.8rem; color: var(--mint);">✓ Bekeken</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sorter-box">
+        <strong>Minigame — Bij welke route hoort dit eindstadium?</strong>
+        <p id="sorter-prompt" style="font-size: 0.92rem; color: var(--text-dim); margin-top: 0.25rem;">
+          Doel: <strong>Planetaire nevel &amp; witte dwerg</strong>
+        </p>
+        <div class="sorter-choices">
+          <button type="button" class="btn-fun" id="sort-sun-btn">☀️ Zonachtige route</button>
+          <button type="button" class="btn-ghost" id="sort-heavy-btn">💥 Zware-ster-route</button>
+        </div>
+        <p id="sorter-feedback" class="feedback-msg" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- 7. STERREN RECYCLEN HET HEELAL & QUIZ -->
+    <section id="recycling-quiz" class="chapter-card" data-reveal>
+      <div class="chapter-top">
+        <div>
+          <span class="tag">Hoofdstuk 7 · Recycling &amp; Klasvragen</span>
+          <h2 class="chapter-title">Sterren recyclen het heelal &amp; Sterrenquiz</h2>
+        </div>
+        <span class="layout-hint">Quizknoppen: +20 pt per goed antwoord</span>
+      </div>
+      <p class="lead-copy">
+        Sterren maken nieuwe elementen zoals koolstof en zuurstof, stervende sterren verspreiden gas en stof, en nieuw gas en stof vormen weer sterren en planeten—inclusief de bouwstenen in ons lichaam.
+      </p>
+
+      <div class="quiz-grid">
+        <div class="quiz-box">
+          <strong>Klasvraag 1: Waarom leven zware sterren korter dan zonachtige sterren?</strong>
+          <button type="button" class="quiz-ans-btn" data-q="q1" data-correct="true">
+            Ze verbruiken hun brandstof veel sneller door hoge druk en temperatuur.
+          </button>
+          <button type="button" class="quiz-ans-btn" data-q="q1" data-correct="false">
+            Ze hebben helemaal geen waterstof in hun kern.
+          </button>
+          <p id="fb-q1" class="feedback-msg" aria-live="polite"></p>
+        </div>
+
+        <div class="quiz-box">
+          <strong>Klasvraag 2: Welke elementen uit een ster/supernova kun je in je lichaam hebben?</strong>
+          <button type="button" class="quiz-ans-btn" data-q="q2" data-correct="true">
+            Onder andere koolstof, zuurstof en ijzer.
+          </button>
+          <button type="button" class="quiz-ans-btn" data-q="q2" data-correct="false">
+            Alleen waterstof uit de ruimte zonder andere atomen.
+          </button>
+          <p id="fb-q2" class="feedback-msg" aria-live="polite"></p>
+        </div>
+
+        <div class="quiz-box">
+          <strong>Checkvraag 3: Wat blijft over als de zon later haar buitenlagen verliest?</strong>
+          <button type="button" class="quiz-ans-btn" data-q="q3" data-correct="true">
+            Een planetaire nevel en een hete, aardgrote witte dwerg.
+          </button>
+          <button type="button" class="quiz-ans-btn" data-q="q3" data-correct="false">
+            Een supernova met een zwart gat.
+          </button>
+          <p id="fb-q3" class="feedback-msg" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <p class="sources-note">
+        Bronnen uit de presentatie:
+        <a href="https://science.nasa.gov" target="_blank" rel="noopener noreferrer">NASA Science</a> ·
+        <a href="https://esawebb.org" target="_blank" rel="noopener noreferrer">ESA/Webb</a> ·
+        <a href="https://webbtelescope.org" target="_blank" rel="noopener noreferrer">NASA Webb</a> ·
+        <a href="https://chandra.si.edu" target="_blank" rel="noopener noreferrer">Chandra</a>
+      </p>
+    </section>
+  </main>
 
   <script>
     (function () {
       'use strict';
 
-      // Voorkeur voor minder beweging veilig uitlezen
-      const reducedMotionQuery = typeof window.matchMedia === 'function'
-        ? window.matchMedia('(prefers-reduced-motion: reduce)')
-        : { matches: false, addEventListener: null, removeEventListener: null };
+      let points = 0;
+      const unlockedSet = new Set();
+      const mergedClumps = new Set();
+      const flippedSet = new Set();
+      const answeredQuiz = new Set();
+      let awardedBalance = false;
+      let awardedSorter = false;
+      let sorterRound = 0;
 
-      let prefersReducedMotion = Boolean(reducedMotionQuery.matches);
+      const pointsBadge = document.getElementById('points-badge');
+      const rankBadge = document.getElementById('rank-badge');
 
-      // DOM-referenties
-      const canvas = document.getElementById('starfield-canvas');
-      const nebulaEl = document.querySelector('.ambient-nebula');
-      const phaseSections = Array.from(document.querySelectorAll('.phase-section'));
-      const navPills = Array.from(document.querySelectorAll('.step-pill'));
-      const levelChip = document.getElementById('level-chip');
-      const xpChip = document.getElementById('xp-chip');
-      const questPercentEl = document.getElementById('quest-percent');
-      const questBarFill = document.getElementById('quest-bar-fill');
-      const missionPhasesEl = document.getElementById('mission-phases');
-      const missionLabEl = document.getElementById('mission-lab');
-      const missionQuizEl = document.getElementById('mission-quiz');
+      const sorterTasks = [
+        { label: 'Planetaire nevel & witte dwerg', answer: 'sun' },
+        { label: 'Supernova, neutronenster/pulsar of zwart gat', answer: 'heavy' }
+      ];
 
-      const pulseFusionBtn = document.getElementById('pulse-fusion-btn');
-      const fusionShockwave = document.getElementById('fusion-shockwave');
-      const fusionStar = document.getElementById('fusion-star');
-      const fusionSparks = Array.from(document.querySelectorAll('.fusion-spark'));
-
-      const massSlider = document.getElementById('mass-slider');
-      const massValueEl = document.getElementById('mass-value');
-      const simStarBall = document.getElementById('sim-star-ball');
-      const simBadge = document.getElementById('sim-badge');
-      const simOutcome = document.getElementById('sim-outcome');
-      const simLifespan = document.getElementById('sim-lifespan');
-      const simColor = document.getElementById('sim-color');
-
-      const quizForm = document.getElementById('star-quiz-form');
-      const quizFeedback = document.getElementById('quiz-feedback');
-      const resetQuizBtn = document.getElementById('reset-quiz-btn');
-      const startJourneyBtn = document.getElementById('start-journey-btn');
-
-      // Spel- en animatiestatus
-      let xp = 0;
-      const discoveredPhases = new Set(['1']);
-      let testedLightMass = false;
-      let testedHeavyMass = false;
-      let hasAwardedLabXp = false;
-      let hasAwardedQuizXp = false;
-      let completedQuiz = false;
-
-      let isPageVisible = document.visibilityState !== 'hidden';
-      let isCanvasVisible = true;
-      let animationFrameId = null;
-      let pulseTimeoutId = null;
-      let currentActivePhaseIndex = 0;
-
-      function getRankTitle(currentXp) {
-        if (currentXp >= 110) return 'Level 4 · Sterrenmeester';
-        if (currentXp >= 70) return 'Level 3 · Fusie-piloot';
-        if (currentXp >= 35) return 'Level 2 · Protoster-scout';
-        return 'Level 1 · Wolkverkenner';
+      function updateRank() {
+        if (!rankBadge) return;
+        if (points >= 150) rankBadge.textContent = '🦊 Kosmische Legende';
+        else if (points >= 90) rankBadge.textContent = '🚀 Sterren-Navigator';
+        else if (points >= 40) rankBadge.textContent = '🪐 Wolk-Ontdekker';
+        else rankBadge.textContent = '🦊 Ruimte-Cadet';
       }
 
-      function refreshHud() {
-        if (xpChip) {
-          xpChip.textContent = `${xp} XP`;
-        }
-        if (levelChip) {
-          levelChip.textContent = getRankTitle(xp);
-        }
-
-        const phasesDone = discoveredPhases.size >= phaseSections.length;
-        const labDone = testedLightMass && testedHeavyMass;
-
-        let progress = 0;
-        progress += Math.round((discoveredPhases.size / Math.max(1, phaseSections.length)) * 50);
-        if (testedLightMass || testedHeavyMass) progress += 12;
-        if (labDone) progress += 13;
-        if (completedQuiz) progress += 25;
-        progress = Math.min(100, progress);
-
-        if (questPercentEl) questPercentEl.textContent = `${progress}%`;
-        if (questBarFill) questBarFill.style.width = `${progress}%`;
-
-        if (missionPhasesEl) {
-          missionPhasesEl.classList.toggle('is-done', phasesDone);
-          missionPhasesEl.textContent = `${phasesDone ? '✓' : '○'} Verken alle 5 fasen (${discoveredPhases.size}/${phaseSections.length})`;
-        }
-        if (missionLabEl) {
-          missionLabEl.classList.toggle('is-done', labDone);
-          missionLabEl.textContent = `${labDone ? '✓' : '○'} Test lichte (<0.5) én zware (>4.0) massa in het lab`;
-        }
-        if (missionQuizEl) {
-          missionQuizEl.classList.toggle('is-done', completedQuiz);
-          missionQuizEl.textContent = `${completedQuiz ? '✓' : '○'} Rond de VWO 2 Sterrenquiz af`;
-        }
+      function addPoints(amount) {
+        if (typeof amount !== 'number' || Number.isNaN(amount) || amount <= 0) return;
+        points += amount;
+        if (pointsBadge) pointsBadge.textContent = `⭐ ${points} Sterrenpunten`;
+        updateRank();
       }
 
-      function addXp(amount) {
-        if (typeof amount !== 'number' || amount <= 0) return;
-        xp += amount;
-        refreshHud();
-      }
-
-      function markPhaseDiscovered(phaseNum) {
-        if (!phaseNum || discoveredPhases.has(String(phaseNum))) return;
-        discoveredPhases.add(String(phaseNum));
-        const bonus = String(phaseNum) === '4' || String(phaseNum) === '5' ? 25 : 20;
-        addXp(bonus);
-        refreshHud();
-      }
-
-      function scrollToElement(el) {
-        if (!el) return;
-        try {
-          el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
-        } catch (_err) {
-          el.scrollIntoView();
-        }
-      }
-
-      // Lokale energiepuls in het fase-4 podium (zonder schermflits)
-      function triggerLocalFusionPulse() {
-        if (prefersReducedMotion) return;
-
-        if (fusionShockwave) {
-          fusionShockwave.classList.remove('is-bursting');
-          void fusionShockwave.offsetWidth;
-          fusionShockwave.classList.add('is-bursting');
-        }
-
-        if (fusionStar) {
-          fusionStar.classList.add('is-boosted');
-        }
-
-        fusionSparks.forEach((spark) => {
-          spark.classList.remove('is-popping');
-          void spark.offsetWidth;
-          spark.classList.add('is-popping');
-        });
-
-        if (pulseTimeoutId !== null) {
-          window.clearTimeout(pulseTimeoutId);
-        }
-        pulseTimeoutId = window.setTimeout(() => {
-          if (fusionStar) fusionStar.classList.remove('is-boosted');
-          if (fusionShockwave) fusionShockwave.classList.remove('is-bursting');
-          fusionSparks.forEach((spark) => spark.classList.remove('is-popping'));
-          pulseTimeoutId = null;
-        }, 860);
-      }
-
-      function setActivePillByTarget(targetId) {
-        navPills.forEach((pill) => {
-          const isMatch = pill.getAttribute('data-target') === targetId;
-          pill.classList.toggle('is-active', isMatch);
-        });
-      }
-
-      function updateScrollProgress() {
-        const vh = window.innerHeight || 800;
-        let closestIndex = 0;
-        let closestDistance = Infinity;
-
-        phaseSections.forEach((section, index) => {
-          const rect = section.getBoundingClientRect();
-          const totalTravel = vh + rect.height;
-          const rawProgress = totalTravel > 0 ? (vh - rect.top) / totalTravel : 0;
-          const clamped = Math.max(0, Math.min(1, rawProgress));
-          section.style.setProperty('--scroll-progress', clamped.toFixed(3));
-
-          if (rect.top < vh * 0.85) {
-            section.classList.add('is-visible');
-            const pNum = section.getAttribute('data-phase');
-            if (pNum) markPhaseDiscovered(pNum);
-          }
-
-          const centerDist = Math.abs((rect.top + rect.height * 0.5) - vh * 0.45);
-          if (centerDist < closestDistance) {
-            closestDistance = centerDist;
-            closestIndex = index;
-          }
-        });
-
-        currentActivePhaseIndex = closestIndex;
-        phaseSections.forEach((sec, idx) => {
-          sec.classList.toggle('is-current', idx === closestIndex);
-        });
-
-        const currentSection = phaseSections[closestIndex];
-        if (currentSection && currentSection.id) {
-          const firstTop = phaseSections[0] ? phaseSections[0].getBoundingClientRect().top : 0;
-          const lastBottom = phaseSections[phaseSections.length - 1]
-            ? phaseSections[phaseSections.length - 1].getBoundingClientRect().bottom
-            : vh;
-
-          if (firstTop < vh * 0.55 && lastBottom > vh * 0.15) {
-            setActivePillByTarget(currentSection.id);
-          }
-        }
-      }
-
-      // Sterrenhemel canvas
-      const ctx = canvas && typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
-      let stars = [];
-      let canvasWidth = 0;
-      let canvasHeight = 0;
-      let parallaxTargetX = 0;
-      let parallaxTargetY = 0;
-      let parallaxCurrentX = 0;
-      let parallaxCurrentY = 0;
-
-      function createStars(count) {
-        const list = [];
-        for (let i = 0; i < count; i += 1) {
-          const layer = (i % 3) + 1;
-          list.push({
-            x: Math.random() * canvasWidth,
-            y: Math.random() * canvasHeight,
-            radius: layer * 0.65 + Math.random() * 0.7,
-            baseAlpha: 0.35 + layer * 0.2,
-            twinkleSpeed: 0.008 + Math.random() * 0.015,
-            phase: Math.random() * Math.PI * 2,
-            layer
-          });
-        }
-        return list;
-      }
-
-      function resizeCanvas() {
-        if (!canvas || !ctx) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvasWidth = Math.max(1, window.innerWidth);
-        canvasHeight = Math.max(1, window.innerHeight);
-        canvas.width = Math.floor(canvasWidth * dpr);
-        canvas.height = Math.floor(canvasHeight * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const densityCount = Math.min(180, Math.max(55, Math.floor((canvasWidth * canvasHeight) / 11000)));
-        stars = createStars(densityCount);
-        renderStarfield(0);
-      }
-
-      function renderStarfield(timeMs) {
-        if (!ctx || canvasWidth === 0 || canvasHeight === 0) return;
-        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-
-        const scrollY = window.scrollY || window.pageYOffset || 0;
-
-        for (let i = 0; i < stars.length; i += 1) {
-          const s = stars[i];
-          const pxOffset = parallaxCurrentX * s.layer * 0.45;
-          const pyOffset = (parallaxCurrentY * s.layer * 0.45) - ((scrollY * s.layer * 0.08) % canvasHeight);
-
-          let drawX = (s.x + pxOffset) % canvasWidth;
-          if (drawX < 0) drawX += canvasWidth;
-
-          let drawY = (s.y + pyOffset) % canvasHeight;
-          if (drawY < 0) drawY += canvasHeight;
-
-          const twinkle = prefersReducedMotion
-            ? s.baseAlpha
-            : s.baseAlpha + Math.sin(timeMs * s.twinkleSpeed + s.phase) * 0.22;
-
-          ctx.beginPath();
-          ctx.arc(drawX, drawY, s.radius, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(241, 245, 255, ${Math.max(0.12, Math.min(1, twinkle)).toFixed(2)})`;
-          ctx.fill();
-        }
-
-        if (nebulaEl && !prefersReducedMotion) {
-          nebulaEl.style.setProperty('--px', `${(parallaxCurrentX * -0.35).toFixed(1)}px`);
-          nebulaEl.style.setProperty('--py', `${(parallaxCurrentY * -0.35).toFixed(1)}px`);
-        }
-      }
-
-      function shouldAnimateLoop() {
-        return Boolean(ctx) && !prefersReducedMotion && isPageVisible && isCanvasVisible;
-      }
-
-      function startStarLoop() {
-        if (animationFrameId !== null || !shouldAnimateLoop()) return;
-
-        const tick = (now) => {
-          if (!shouldAnimateLoop()) {
-            animationFrameId = null;
-            return;
-          }
-          parallaxCurrentX += (parallaxTargetX - parallaxCurrentX) * 0.08;
-          parallaxCurrentY += (parallaxTargetY - parallaxCurrentY) * 0.08;
-          renderStarfield(now);
-          animationFrameId = window.requestAnimationFrame(tick);
-        };
-
-        animationFrameId = window.requestAnimationFrame(tick);
-      }
-
-      function stopStarLoop() {
-        if (animationFrameId !== null) {
-          window.cancelAnimationFrame(animationFrameId);
-          animationFrameId = null;
-        }
-      }
-
-      // Massalab
-      function updateMassSimulation() {
-        if (!massSlider) return;
-        const mass = parseFloat(massSlider.value);
-        if (Number.isNaN(mass)) return;
-
-        if (massValueEl) {
-          massValueEl.textContent = `${mass.toFixed(1)} Zonsmassa`;
-        }
-
-        if (mass < 0.5) testedLightMass = true;
-        if (mass > 4.0) testedHeavyMass = true;
-
-        if (testedLightMass && testedHeavyMass && !hasAwardedLabXp) {
-          hasAwardedLabXp = true;
-          addXp(15);
-        }
-
-        let badgeText = 'Gele dwerg (zoals onze zon)';
-        let outcomeText = 'Stabiele waterstoffusie tot helium.';
-        let lifespanText = 'ongeveer 10 miljard jaar.';
-        let colorText = 'warm geel-wit.';
-        let sizePx = 58;
-        let gradientCss = 'radial-gradient(circle at 35% 30%, #ffffff, #fef08a 52%, #fb923c 90%)';
-        let glowCss = '0 0 30px rgba(254, 240, 138, 0.65)';
-
-        if (mass < 0.5) {
-          badgeText = 'Rode dwerg (lichte ster)';
-          outcomeText = 'Zwaartekracht is mild; brandstof gaat langzaam op.';
-          lifespanText = 'tientallen tot honderden miljarden jaren.';
-          colorText = 'zacht oranje-rood.';
-          sizePx = 40;
-          gradientCss = 'radial-gradient(circle at 35% 30%, #ffedd5, #fb923c 58%, #9d174d 100%)';
-          glowCss = '0 0 22px rgba(251, 146, 60, 0.5)';
-        } else if (mass > 4.0) {
-          badgeText = 'Zware ster (fel & heet)';
-          outcomeText = 'Sterke druk en hitte maken de kern razendsnel.';
-          lifespanText = 'enkele tientallen miljoenen jaren (kort en fel).';
-          colorText = 'fel blauw-wit.';
-          sizePx = 88;
-          gradientCss = 'radial-gradient(circle at 35% 30%, #ffffff, #7dd3fc 48%, #38bdf8 82%, #a855f7 100%)';
-          glowCss = '0 0 44px rgba(56, 189, 248, 0.8), 0 0 72px rgba(168, 85, 247, 0.45)';
-        }
-
-        if (simBadge) simBadge.textContent = badgeText;
-        if (simOutcome) simOutcome.innerHTML = `<strong>Resultaat:</strong> ${outcomeText}`;
-        if (simLifespan) simLifespan.innerHTML = `<strong>Levensduur:</strong> ${lifespanText}`;
-        if (simColor) simColor.innerHTML = `<strong>Licht:</strong> ${colorText}`;
-        if (simStarBall) {
-          simStarBall.style.width = `${sizePx}px`;
-          simStarBall.style.height = `${sizePx}px`;
-          simStarBall.style.background = gradientCss;
-          simStarBall.style.boxShadow = glowCss;
-        }
-
-        refreshHud();
-      }
-
-      // Quiz
-      const answerKey = {
-        q1: {
-          correct: 'a',
-          explain: 'Zwaartekracht trekt gas en stof samen tot dichtere gebieden.'
-        },
-        q2: {
-          correct: 'b',
-          explain: 'Bij kernfusie versmelten waterstofkernen tot heliumkernen waarbij energie vrijkomt.'
-        },
-        q3: {
-          correct: 'b',
-          explain: 'Een protoster is een jonge kern in wording vóórdat stabiele kernfusie op gang komt.'
-        },
-        q4: {
-          correct: 'a',
-          explain: 'In de schijf van gas en stof rond de jonge ster klonteren bouwstenen samen tot planeten.'
-        }
-      };
-
-      function handleQuizSubmit(event) {
-        event.preventDefault();
-        if (!quizForm || !quizFeedback) return;
-
-        let score = 0;
-        const total = Object.keys(answerKey).length;
-        const lines = [];
-
-        Object.keys(answerKey).forEach((qName, idx) => {
-          const checked = quizForm.querySelector(`input[name="${qName}"]:checked`);
-          const chosen = checked ? checked.value : null;
-          const isRight = chosen === answerKey[qName].correct;
-          if (isRight) score += 1;
-
-          lines.push(
-            `<div class="feedback-line">` +
-            `<span class="${isRight ? 'tag-good' : 'tag-retry'}">Vraag ${idx + 1}: ${isRight ? 'Goed!' : 'Nog even checken'}</span> ` +
-            `<span>${answerKey[qName].explain}</span>` +
-            `</div>`
-          );
-        });
-
-        completedQuiz = true;
-        if (!hasAwardedQuizXp) {
-          hasAwardedQuizXp = true;
-          addXp(10 + score * 7.5);
-        }
-        refreshHud();
-
-        quizFeedback.innerHTML =
-          `<p style="font-weight: 800; margin-bottom: 0.65rem;">Score: ${score} van de ${total} goed.</p>` +
-          lines.join('');
-        quizFeedback.hidden = false;
-      }
-
-      function handleQuizReset() {
-        if (!quizForm || !quizFeedback) return;
-        quizForm.reset();
-        quizFeedback.hidden = true;
-        quizFeedback.innerHTML = '';
-      }
-
-      // Event handlers
-      function onScrollOrResize() {
-        updateScrollProgress();
-      }
-
-      function onPointerMove(event) {
-        if (prefersReducedMotion) return;
-        const w = window.innerWidth || 1;
-        const h = window.innerHeight || 1;
-        parallaxTargetX = ((event.clientX / w) - 0.5) * 28;
-        parallaxTargetY = ((event.clientY / h) - 0.5) * 28;
-      }
-
-      function onKeyDown(event) {
-        const tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : '';
-        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-
-        if (event.key === 'ArrowRight') {
-          const nextIdx = Math.min(phaseSections.length - 1, currentActivePhaseIndex + 1);
-          scrollToElement(phaseSections[nextIdx]);
-        } else if (event.key === 'ArrowLeft') {
-          const prevIdx = Math.max(0, currentActivePhaseIndex - 1);
-          scrollToElement(phaseSections[prevIdx]);
-        }
-      }
-
-      function onVisibilityChange() {
-        isPageVisible = document.visibilityState !== 'hidden';
-        if (isPageVisible) {
-          startStarLoop();
-        } else {
-          stopStarLoop();
-        }
-      }
-
-      function onMotionPreferenceChange(event) {
-        prefersReducedMotion = Boolean(event.matches);
-        if (prefersReducedMotion) {
-          stopStarLoop();
-          if (pulseTimeoutId !== null) {
-            window.clearTimeout(pulseTimeoutId);
-            pulseTimeoutId = null;
-          }
-          if (fusionStar) fusionStar.classList.remove('is-boosted');
-          if (fusionShockwave) fusionShockwave.classList.remove('is-bursting');
-          fusionSparks.forEach((spark) => spark.classList.remove('is-popping'));
-          renderStarfield(0);
-        } else {
-          startStarLoop();
-        }
-      }
-
-      let sectionObserver = null;
-      let canvasObserver = null;
-
+      // Sectie-onthulling met veilige fallback
+      const revealCards = Array.from(document.querySelectorAll('[data-reveal]'));
+      let observer = null;
       if (typeof window.IntersectionObserver === 'function') {
-        sectionObserver = new IntersectionObserver(
+        observer = new IntersectionObserver(
           (entries) => {
             entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('is-visible');
-                const pNum = entry.target.getAttribute('data-phase');
-                if (pNum) markPhaseDiscovered(pNum);
-              }
+              if (entry.isIntersecting) entry.target.classList.add('is-shown');
             });
           },
-          { threshold: 0.12 }
+          { threshold: 0.1 }
         );
-        phaseSections.forEach((sec) => sectionObserver.observe(sec));
-
-        if (canvas) {
-          canvasObserver = new IntersectionObserver(
-            (entries) => {
-              entries.forEach((entry) => {
-                isCanvasVisible = Boolean(entry.isIntersecting);
-                if (isCanvasVisible) {
-                  startStarLoop();
-                } else {
-                  stopStarLoop();
-                }
-              });
-            },
-            { threshold: 0.01 }
-          );
-          canvasObserver.observe(canvas);
-        }
+        revealCards.forEach((el) => observer.observe(el));
       } else {
-        phaseSections.forEach((sec) => sec.classList.add('is-visible'));
+        revealCards.forEach((el) => el.classList.add('is-shown'));
       }
 
-      navPills.forEach((pill) => {
-        pill.addEventListener('click', () => {
-          const targetId = pill.getAttribute('data-target');
-          const targetEl = targetId ? document.getElementById(targetId) : null;
-          setActivePillByTarget(targetId);
-          scrollToElement(targetEl);
+      // 1. Unlock-kaarten
+      document.querySelectorAll('[data-unlock]').forEach((card) => {
+        card.addEventListener('click', () => {
+          const id = card.getAttribute('data-unlock');
+          const detail = card.querySelector('.unlock-detail');
+          const lbl = card.querySelector('.state-lbl');
+          if (detail && detail.getAttribute('data-hidden')) {
+            detail.textContent = detail.getAttribute('data-hidden');
+          }
+          if (lbl) lbl.textContent = '✓ Ontgrendeld';
+          card.classList.add('is-unlocked');
+          if (id && !unlockedSet.has(id)) {
+            unlockedSet.add(id);
+            const pts = parseInt(card.getAttribute('data-pts') || '15', 10);
+            addPoints(pts);
+          }
         });
       });
 
-      document.querySelectorAll('[data-go]').forEach((btn) => {
+      // 2. Klonten-minigame
+      const clumpStatus = document.getElementById('clump-status');
+      const resetClumpsBtn = document.getElementById('reset-clumps-btn');
+      const clumpBtns = Array.from(document.querySelectorAll('.gas-clump'));
+
+      clumpBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const targetId = btn.getAttribute('data-go');
-          const targetEl = targetId ? document.getElementById(targetId) : null;
-          scrollToElement(targetEl);
+          const cid = btn.getAttribute('data-clump');
+          if (!cid || mergedClumps.has(cid)) return;
+          mergedClumps.add(cid);
+          btn.classList.add('is-merged');
+          btn.textContent = `✓ ${btn.textContent.replace(/^☁️ |^🫧 |^✨ |^🪐 /, '')}`;
+          if (clumpStatus) {
+            clumpStatus.textContent = `Samengeklonterd: ${mergedClumps.size} / ${clumpBtns.length} klonten`;
+          }
+          addPoints(10);
         });
       });
 
-      if (startJourneyBtn) {
-        startJourneyBtn.addEventListener('click', () => {
-          scrollToElement(document.getElementById('phase-1'));
+      if (resetClumpsBtn) {
+        resetClumpsBtn.addEventListener('click', () => {
+          mergedClumps.clear();
+          clumpBtns.forEach((btn, idx) => {
+            const labels = ['☁️ Waterstof-klont', '🫧 Helium-wolkje', '✨ Stof-deeltjes', '🪐 Zwaartekracht-kern'];
+            btn.classList.remove('is-merged');
+            btn.textContent = labels[idx] || 'Gas-klont';
+          });
+          if (clumpStatus) clumpStatus.textContent = `Samengeklonterd: 0 / ${clumpBtns.length} klonten`;
         });
       }
 
-      if (pulseFusionBtn) {
-        pulseFusionBtn.addEventListener('click', () => {
-          triggerLocalFusionPulse();
-          addXp(5);
+      // 3. 4-stappenpad
+      const stepBtns = Array.from(document.querySelectorAll('.step-btn'));
+      const stepHeading = document.getElementById('step-heading');
+      const stepDesc = document.getElementById('step-desc');
+      const stepOrb = document.getElementById('step-orb');
+      const visitedSteps = new Set(['0']);
+
+      const stepData = [
+        {
+          title: 'Stap 1: Gaswolk trekt samen',
+          desc: 'Zwaartekracht laat gas en stof samentrekken tot een dichter centrum.',
+          scale: 'scale(0.85)',
+          bg: 'radial-gradient(circle at 32% 30%, #a5f3fc, #6366f1, #1e1b4b)'
+        },
+        {
+          title: 'Stap 2: Protoster ontstaat',
+          desc: 'Het hart wordt dichter en warmer terwijl gas naar binnen valt.',
+          scale: 'scale(0.96)',
+          bg: 'radial-gradient(circle at 32% 30%, #fed7aa, #fb923c, #9333ea)'
+        },
+        {
+          title: 'Stap 3: Miljoenen graden',
+          desc: 'Door de hoge druk en dichtheid stijgt de temperatuur tot miljoenen graden.',
+          scale: 'scale(1.06)',
+          bg: 'radial-gradient(circle at 32% 30%, #fef08a, #f97316, #db2777)'
+        },
+        {
+          title: 'Stap 4: Kernfusie start',
+          desc: 'Waterstof verandert in helium en geeft energie: de ster schijnt!',
+          scale: 'scale(1.14)',
+          bg: 'radial-gradient(circle at 32% 30%, #fef9c3, #fbbf24, #fb923c)'
+        }
+      ];
+
+      stepBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-step') || '0', 10);
+          stepBtns.forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          const info = stepData[idx];
+          if (info) {
+            if (stepHeading) stepHeading.textContent = info.title;
+            if (stepDesc) stepDesc.textContent = info.desc;
+            if (stepOrb) {
+              stepOrb.style.transform = info.scale;
+              stepOrb.style.background = info.bg;
+            }
+          }
+          if (!visitedSteps.has(String(idx))) {
+            visitedSteps.add(String(idx));
+            addPoints(10);
+          }
         });
-      }
-
-      if (massSlider) {
-        massSlider.addEventListener('input', updateMassSimulation);
-      }
-
-      if (quizForm) {
-        quizForm.addEventListener('submit', handleQuizSubmit);
-      }
-
-      if (resetQuizBtn) {
-        resetQuizBtn.addEventListener('click', handleQuizReset);
-      }
-
-      window.addEventListener('scroll', onScrollOrResize, { passive: true });
-      window.addEventListener('resize', () => {
-        resizeCanvas();
-        updateScrollProgress();
       });
-      window.addEventListener('pointermove', onPointerMove, { passive: true });
-      window.addEventListener('keydown', onKeyDown);
-      document.addEventListener('visibilitychange', onVisibilityChange);
 
-      if (typeof reducedMotionQuery.addEventListener === 'function') {
-        reducedMotionQuery.addEventListener('change', onMotionPreferenceChange);
-      } else if (typeof reducedMotionQuery.addListener === 'function') {
-        reducedMotionQuery.addListener(onMotionPreferenceChange);
+      // 4. Evenwicht-balansmeter
+      const balanceFill = document.getElementById('balance-fill');
+      const balanceText = document.getElementById('balance-text');
+      const btnGravity = document.getElementById('btn-gravity');
+      const btnBalance = document.getElementById('btn-balance');
+      const btnPressure = document.getElementById('btn-pressure');
+
+      function setBalance(pct, msg, award) {
+        if (balanceFill) balanceFill.style.width = `${pct}%`;
+        if (balanceText) balanceText.textContent = msg;
+        if (award && !awardedBalance) {
+          awardedBalance = true;
+          addPoints(15);
+        }
       }
+
+      if (btnGravity) {
+        btnGravity.addEventListener('click', () => {
+          setBalance(28, 'Zwaartekracht trekt sterker naar binnen dan de druk naar buiten.', false);
+        });
+      }
+      if (btnPressure) {
+        btnPressure.addEventListener('click', () => {
+          setBalance(76, 'Druk duwt sterker naar buiten dan de zwaartekracht naar binnen.', false);
+        });
+      }
+      if (btnBalance) {
+        btnBalance.addEventListener('click', () => {
+          setBalance(50, 'Evenwicht hersteld! Zwaartekracht en druk zijn in balans: stabiele ster.', true);
+        });
+      }
+
+      // 5 & 6. Flip-kaarten
+      document.querySelectorAll('[data-flip]').forEach((card) => {
+        const toggleFlip = () => {
+          card.classList.toggle('is-flipped');
+          const key = card.getAttribute('data-flip');
+          if (key && !flippedSet.has(key)) {
+            flippedSet.add(key);
+            addPoints(15);
+          }
+        };
+        card.addEventListener('click', toggleFlip);
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleFlip();
+          }
+        });
+      });
+
+      // Route-sorter minigame
+      const sorterPrompt = document.getElementById('sorter-prompt');
+      const sorterFeedback = document.getElementById('sorter-feedback');
+      const sortSunBtn = document.getElementById('sort-sun-btn');
+      const sortHeavyBtn = document.getElementById('sort-heavy-btn');
+
+      function checkRouteChoice(choice) {
+        const task = sorterTasks[sorterRound % sorterTasks.length];
+        if (!task) return;
+        if (choice === task.answer) {
+          if (sorterFeedback) sorterFeedback.textContent = `Goed! "${task.label}" past bij deze route.`;
+          if (!awardedSorter) {
+            awardedSorter = true;
+            addPoints(20);
+          }
+          sorterRound += 1;
+          const nextTask = sorterTasks[sorterRound % sorterTasks.length];
+          if (sorterPrompt && nextTask) {
+            sorterPrompt.innerHTML = `Volgende doel: <strong>${nextTask.label}</strong>`;
+          }
+        } else if (sorterFeedback) {
+          sorterFeedback.textContent = 'Bijna! Denk aan de massa van de ster en probeer nog eens.';
+        }
+      }
+
+      if (sortSunBtn) sortSunBtn.addEventListener('click', () => checkRouteChoice('sun'));
+      if (sortHeavyBtn) sortHeavyBtn.addEventListener('click', () => checkRouteChoice('heavy'));
+
+      // 7. Quizknoppen
+      document.querySelectorAll('.quiz-ans-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const qId = btn.getAttribute('data-q') || '';
+          const isCorrect = btn.getAttribute('data-correct') === 'true';
+          const fbEl = document.getElementById(`fb-${qId}`);
+
+          document.querySelectorAll(`.quiz-ans-btn[data-q="${qId}"]`).forEach((sib) => {
+            sib.classList.remove('is-right', 'is-wrong');
+          });
+
+          if (isCorrect) {
+            btn.classList.add('is-right');
+            if (fbEl) fbEl.textContent = 'Top! Dat klopt helemaal.';
+            if (!answeredQuiz.has(qId)) {
+              answeredQuiz.add(qId);
+              addPoints(20);
+            }
+          } else {
+            btn.classList.add('is-wrong');
+            if (fbEl) fbEl.textContent = 'Niet helemaal—kijk nog even naar de uitleg in het hoofdstuk.';
+          }
+        });
+      });
 
       window.addEventListener('pagehide', () => {
-        stopStarLoop();
-        if (pulseTimeoutId !== null) {
-          window.clearTimeout(pulseTimeoutId);
-          pulseTimeoutId = null;
-        }
-        if (sectionObserver) sectionObserver.disconnect();
-        if (canvasObserver) canvasObserver.disconnect();
-        window.removeEventListener('scroll', onScrollOrResize);
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('keydown', onKeyDown);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
-        if (typeof reducedMotionQuery.removeEventListener === 'function') {
-          reducedMotionQuery.removeEventListener('change', onMotionPreferenceChange);
-        } else if (typeof reducedMotionQuery.removeListener === 'function') {
-          reducedMotionQuery.removeListener(onMotionPreferenceChange);
-        }
+        if (observer) observer.disconnect();
       });
-
-      // Startwaarden
-      resizeCanvas();
-      updateScrollProgress();
-      updateMassSimulation();
-      refreshHud();
-      startStarLoop();
     })();
   </script>
 </body>
