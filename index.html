@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sterren-Avontuur VWO 2 — Levenscyclus van Sterren</title>
+  <style>
+    :root {
+      --bg-canvas: #070a19;
+      --bg-surface: #0f152e;
+      --bg-elevated: #161f42;
+      --bg-interactive: #1c2752;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-purple: #a855f7;
+      --accent-pink: #f472b6;
+      --accent-amber: #fbbf24;
+      --accent-mint: #34d399;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-focus: rgba(56, 189, 248, 0.5);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.12), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.1), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(244, 114, 182, 0.08), transparent 44%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Clean Sticky HUD */
+    .hud-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 10, 25, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.75rem 1.25rem;
+    }
+
+    .hud-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 750;
+      font-size: 0.98rem;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .chapter-nav {
+      display: flex;
+      gap: 0.35rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .chapter-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.38rem 0.75rem;
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .hud-badges {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .stat-pill {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent-amber);
+    }
+
+    .stat-pill.rank {
+      color: var(--accent-mint);
+    }
+
+    /* Hero */
+    .hero-section {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: clamp(2.8rem, 6vw, 4.5rem) 1.25rem 2.5rem;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-cyan);
+      margin-bottom: 0.85rem;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 4.5vw, 3.25rem);
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+      margin-bottom: 1rem;
+    }
+
+    .highlight {
+      background: linear-gradient(120deg, var(--accent-cyan), var(--accent-purple), var(--accent-pink));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-lead {
+      font-size: 1.06rem;
+      color: var(--text-secondary);
+      max-width: 54ch;
+      margin-bottom: 1.65rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary, .btn-secondary {
+      appearance: none;
+      border-radius: var(--radius-md);
+      padding: 0.78rem 1.3rem;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 650;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: transform 0.18s var(--ease-out), background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-primary {
+      border: none;
+      background: var(--accent-cyan);
+      color: #050814;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      background: #7dd3fc;
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-focus);
+      background: var(--bg-elevated);
+    }
+
+    .mascot-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 1.75rem 1.5rem;
+      text-align: center;
+    }
+
+    .mascot-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.9rem;
+      margin-bottom: 1rem;
+    }
+
+    .float-slow {
+      animation: floatY 4.5s ease-in-out infinite;
+    }
+
+    /* Main Content Flow */
+    .main-flow {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 1.25rem 5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.75rem;
+    }
+
+    .module-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: clamp(1.5rem, 3.5vw, 2.35rem);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out), border-color 0.25s ease;
+    }
+
+    .module-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .module-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+
+    .module-step {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-cyan);
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    .module-title {
+      font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      line-height: 1.22;
+    }
+
+    .game-tag {
+      font-size: 0.78rem;
+      font-weight: 650;
+      padding: 0.34rem 0.8rem;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .module-desc {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      max-width: 68ch;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Chapter 1: Unlock Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .atom-card {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.15rem;
+      color: var(--text-primary);
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-out), border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .atom-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-cyan);
+    }
+
+    .atom-card.unlocked {
+      border-color: var(--accent-mint);
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .atom-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .atom-pts {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-amber);
+    }
+
+    .atom-card.unlocked .atom-pts {
+      color: var(--accent-mint);
+    }
+
+    .atom-body {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .atom-card.unlocked .atom-body {
+      color: var(--text-secondary);
+    }
+
+    /* Chapter 2: Interactive Drag & Drop Gravity Well */
+    .gravity-game {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .particle-dock {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .draggable-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .drag-token {
+      user-select: none;
+      touch-action: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.58rem 0.95rem;
+      border-radius: 999px;
+      background: var(--bg-interactive);
+      border: 1px solid var(--border-focus);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 650;
+      cursor: grab;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.2s ease;
+    }
+
+    .drag-token:active {
+      cursor: grabbing;
+      transform: scale(1.05);
+    }
+
+    .drag-token.dragging {
+      opacity: 0.55;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.25);
+    }
+
+    .drag-token.captured {
+      opacity: 0.42;
+      border-color: var(--accent-mint);
+      color: var(--accent-mint);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .gravity-core-zone {
+      background: radial-gradient(circle at center, rgba(56, 189, 248, 0.14), rgba(15, 21, 46, 0.95));
+      border: 2px dashed rgba(56, 189, 248, 0.4);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 200px;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .gravity-core-zone.drag-over {
+      border-color: var(--accent-amber);
+      background: radial-gradient(circle at center, rgba(251, 191, 36, 0.22), rgba(15, 21, 46, 0.95));
+      transform: scale(1.015);
+    }
+
+    .core-sphere {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #bae6fd, #38bdf8, #6366f1);
+      margin-bottom: 0.75rem;
+      transition: transform 0.3s var(--ease-out), background 0.3s ease;
+    }
+
+    /* Chapter 3: 4 Steps Click Path */
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .phase-btn {
+      appearance: none;
+      text-align: left;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1rem;
+      color: var(--text-primary);
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-out), border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .phase-btn:hover {
+      transform: translateY(-2px);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .phase-btn.active {
+      border-color: var(--accent-amber);
+      background: rgba(251, 191, 36, 0.1);
+    }
+
+    .phase-btn strong {
+      display: block;
+      font-size: 0.96rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .phase-btn span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      display: block;
+    }
+
+    .stage-viewer {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .star-preview-orb {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 35% 35%, #a5f3fc, #6366f1, #1e1b4b);
+      transition: transform 0.35s var(--ease-out), background 0.35s ease;
+    }
+
+    /* Chapter 4: Interactive Equilibrium Slider */
+    .equilibrium-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .slider-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+    }
+
+    .force-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .force-slider {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+      margin: 0.5rem 0 0.85rem;
+    }
+
+    .meter-track {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-bottom: 0.75rem;
+      position: relative;
+    }
+
+    .meter-target {
+      position: absolute;
+      left: 44%;
+      width: 12%;
+      top: 0;
+      bottom: 0;
+      background: rgba(52, 211, 153, 0.35);
+    }
+
+    .meter-marker {
+      height: 100%;
+      width: 28%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-mint), var(--accent-amber));
+      transition: width 0.15s ease;
+    }
+
+    .sun-fact-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    /* Chapter 5 & 6: Flip Cards + Drag & Drop Route Sorter */
+    .routes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .flip-box {
+      perspective: 1000px;
+      min-height: 215px;
+      cursor: pointer;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 215px;
+      transform-style: preserve-3d;
+      transition: transform 0.5s var(--ease-out);
+    }
+
+    .flip-box.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-side {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .flip-side.back {
+      transform: rotateY(180deg);
+      background: var(--bg-interactive);
+      border-color: var(--accent-pink);
+    }
+
+    /* Drag & Drop Route Game */
+    .route-sorter {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+    }
+
+    .stage-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin: 0.85rem 0 1.15rem;
+    }
+
+    .drop-lanes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .drop-lane {
+      background: var(--bg-surface);
+      border: 2px dashed rgba(148, 163, 184, 0.35);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      min-height: 130px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .drop-lane.drag-over {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .lane-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.65rem;
+    }
+
+    .sorted-pill {
+      font-size: 0.8rem;
+      font-weight: 650;
+      padding: 0.3rem 0.68rem;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: var(--accent-mint);
+    }
+
+    /* Chapter 7: Quiz */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 1rem;
+    }
+
+    .quiz-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.15rem;
+    }
+
+    .quiz-card h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+      line-height: 1.4;
+    }
+
+    .quiz-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      margin-top: 0.45rem;
+      padding: 0.62rem 0.85rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 550;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .quiz-btn:hover {
+      transform: translateX(3px);
+      border-color: var(--accent-cyan);
+    }
+
+    .quiz-btn.correct {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: var(--accent-mint);
+      color: #a7f3d0;
+    }
+
+    .quiz-btn.wrong {
+      background: rgba(244, 114, 182, 0.16);
+      border-color: var(--accent-pink);
+    }
+
+    .status-note {
+      margin-top: 0.65rem;
+      font-size: 0.86rem;
+      font-weight: 650;
+      color: var(--accent-amber);
+    }
+
+    .sources-bar {
+      margin-top: 1.35rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .sources-bar a {
+      color: var(--accent-cyan);
+      text-decoration: none;
+    }
+
+    .sources-bar a:hover {
+      text-decoration: underline;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation: none !important;
+        transition-duration: 0.05s !important;
+      }
+      .module-card {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .hero-section,
+      .gravity-game,
+      .equilibrium-layout,
+      .routes-grid,
+      .drop-lanes {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="hud-header">
+    <div class="hud-container">
+      <a href="#top" class="brand-title">
+        <span>🚀</span>
+        <span>Sterren-Avontuur · VWO 2</span>
+      </a>
+
+      <nav class="chapter-nav" aria-label="Lesonderdelen">
+        <a href="#sterrenstof" class="nav-link">1. Sterrenstof</a>
+        <a href="#wolk" class="nav-link">2. Gaswolk</a>
+        <a href="#kernfusie" class="nav-link">3. Kernfusie</a>
+        <a href="#hoofdreeks" class="nav-link">4. Hoofdreeks</a>
+        <a href="#routes" class="nav-link">5–6. Twee Routes</a>
+        <a href="#quiz" class="nav-link">7. Recycling &amp; Quiz</a>
+      </nav>
+
+      <div class="hud-badges" aria-live="polite">
+        <span id="points-display" class="stat-pill">⭐ 0 Sterrenpunten</span>
+        <span id="rank-display" class="stat-pill rank">🦊 Ruimte-Cadet</span>
+      </div>
+    </div>
+  </header>
+
+  <section id="top" class="hero-section">
+    <div>
+      <span class="kicker">🪐 Interactieve Les · Levenscyclus van Sterren</span>
+      <h1>Van koude gaswolk tot <span class="highlight">stralende ster</span></h1>
+      <p class="hero-lead">
+        Ontgrendel bouwstenen, sleep gaswolken naar een zwaartekrachtkern, breng een ster in evenwicht en sorteer de twee levensroutes om punten te verzamelen.
+      </p>
+      <div class="hero-actions">
+        <a href="#sterrenstof" class="btn-primary">Start de Missie →</a>
+        <a href="#quiz" class="btn-secondary">Naar de Sterrenquiz</a>
+      </div>
+    </div>
+
+    <aside class="mascot-panel" aria-label="Ruimtemascottes">
+      <div class="mascot-row">
+        <svg class="float-slow" width="66" height="66" viewBox="0 0 68 68" aria-label="Planeet">
+          <circle cx="34" cy="34" r="18" fill="#a855f7" />
+          <ellipse cx="34" cy="36" rx="30" ry="8" fill="none" stroke="#38bdf8" stroke-width="3.5" transform="rotate(-18 34 36)" />
+        </svg>
+        <svg class="float-slow" width="74" height="74" viewBox="0 0 76 76" aria-label="Raket">
+          <path d="M44 14 C56 18, 60 32, 54 44 L36 62 L28 48 L14 40 L32 22 C36 18, 40 15, 44 14 Z" fill="#f8fafc" stroke="#38bdf8" stroke-width="2.5" />
+          <circle cx="44" cy="30" r="6" fill="#38bdf8" />
+          <path d="M24 52 L16 60 L28 56 Z" fill="#fb923c" />
+        </svg>
+        <svg class="float-slow" width="70" height="70" viewBox="0 0 72 72" aria-label="Kosmo-Vos mascotte">
+          <polygon points="16,28 24,10 34,24" fill="#fb923c" />
+          <polygon points="56,28 48,10 38,24" fill="#fb923c" />
+          <circle cx="36" cy="38" r="18" fill="#fb923c" />
+          <circle cx="30" cy="36" r="2.6" fill="#070a19" />
+          <circle cx="42" cy="36" r="2.6" fill="#070a19" />
+          <polygon points="36,41 33,45 39,45" fill="#f472b6" />
+        </svg>
+      </div>
+      <p style="font-weight: 700; font-size: 0.98rem; margin-bottom: 0.25rem;">Missie-overzicht</p>
+      <p style="font-size: 0.88rem; color: var(--text-muted);">
+        Gebruik klikken en slepen (drag &amp; drop) in de opdrachten om alle Sterrenpunten te verdienen.
+      </p>
+    </aside>
+  </section>
+
+  <main class="main-flow">
+    <!-- 1. STERRENSTOF -->
+    <section id="sterrenstof" class="module-card" data-reveal>
+      <div class="module-header">
+        <div>
+          <span class="module-step">Hoofdstuk 1 · Bouwstenen</span>
+          <h2 class="module-title">Wij dragen sterrenstof met ons mee</h2>
+        </div>
+        <span class="game-tag">Klik &amp; Ontgrendel · +15 pt per kaart</span>
+      </div>
+      <p class="module-desc">
+        Veel koolstof, zuurstof en ijzer in ons lichaam hebben een sterrenverleden. Waterstof ontstond grotendeels al kort na de oerknal. Klik op elke kaart om te zien waar het element vandaan komt.
+      </p>
+
+      <div class="cards-grid">
+        <button type="button" class="atom-card" data-unlock="c" data-pts="15">
+          <div class="atom-head"><span>✨ Koolstof (C)</span><span class="atom-pts">+15 pt</span></div>
+          <p class="atom-body" data-reveal-text="Gevormd in sterren en een onmisbare bouwsteen voor leven op aarde.">Klik om te ontgrendelen</p>
+        </button>
+
+        <button type="button" class="atom-card" data-unlock="o" data-pts="15">
+          <div class="atom-head"><span>💨 Zuurstof (O)</span><span class="atom-pts">+15 pt</span></div>
+          <p class="atom-body" data-reveal-text="Gemaakt in sterren; nodig voor water en de lucht die we inademen.">Klik om te ontgrendelen</p>
+        </button>
+
+        <button type="button" class="atom-card" data-unlock="fe" data-pts="15">
+          <div class="atom-head"><span>⚙️ IJzer (Fe)</span><span class="atom-pts">+15 pt</span></div>
+          <p class="atom-body" data-reveal-text="Ontstaat diep in zware sterren en wordt verspreid bij een supernova.">Klik om te ontgrendelen</p>
+        </button>
+
+        <button type="button" class="atom-card" data-unlock="h" data-pts="15">
+          <div class="atom-head"><span>🌌 Waterstof (H)</span><span class="atom-pts">+15 pt</span></div>
+          <p class="atom-body" data-reveal-text="Uitzondering: grotendeels ontstaan kort na de oerknal en dé brandstof van sterren.">Klik om te ontgrendelen</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. DRAG & DROP GASWOLK MINIGAME -->
+    <section id="wolk" class="module-card" data-reveal>
+      <div class="module-header">
+        <div>
+          <span class="module-step">Hoofdstuk 2 · Koude gaswolk</span>
+          <h2 class="module-title">Een ster begint als een wolk</h2>
+        </div>
+        <span class="game-tag">Sleep-minigame · +15 pt per klont</span>
+      </div>
+      <p class="module-desc">
+        In de ruimte zweven koude wolken van gas en stof (vooral waterstof en helium). Door <strong>zwaartekracht</strong> trekt het gas samen tot klonten. <strong>Sleep</strong> de losse gas- en stofdeeltjes naar de zwaartekrachtkern (of klik erop op mobiel)!
+      </p>
+
+      <div class="gravity-game">
+        <div class="particle-dock">
+          <div>
+            <strong style="font-size: 0.92rem; display: block; margin-bottom: 0.65rem;">Losse gas- en stofdeeltjes:</strong>
+            <div class="draggable-pool" id="particle-pool">
+              <div class="drag-token" draggable="true" data-token="h2">☁️ Waterstofgas</div>
+              <div class="drag-token" draggable="true" data-token="he">🫧 Heliumgas</div>
+              <div class="drag-token" draggable="true" data-token="dust1">✨ Kosmisch stof</div>
+              <div class="drag-token" draggable="true" data-token="dust2">🪨 IJs- &amp; rotskorrels</div>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <span id="gravity-count" style="font-size: 0.88rem; color: var(--text-muted);">Verzameld in kern: 0 / 4</span>
+            <button type="button" id="reset-gravity-btn" class="btn-secondary" style="padding: 0.5rem 0.9rem; font-size: 0.84rem;">Opnieuw verstrooien</button>
+          </div>
+        </div>
+
+        <div id="gravity-dropzone" class="gravity-core-zone" aria-label="Zwaartekrachtkern doelvak">
+          <div id="core-sphere" class="core-sphere" aria-hidden="true"></div>
+          <strong style="font-size: 1rem;">Zwaartekracht-centrum</strong>
+          <p id="gravity-hint" style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.25rem;">
+            Sleep de deeltjes hierheen om ze samen te trekken!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. VAN WOLK NAAR GLOEIENDE KERN -->
+    <section id="kernfusie" class="module-card" data-reveal>
+      <div class="module-header">
+        <div>
+          <span class="module-step">Hoofdstuk 3 · Van wolk naar kern</span>
+          <h2 class="module-title">Van wolk naar gloeiende kern</h2>
+        </div>
+        <span class="game-tag">4-stappen klikpad · +10 pt per stap</span>
+      </div>
+      <p class="module-desc">
+        Klik de vier stappen achter elkaar aan om te zien hoe een koude wolk verandert in een echte ster.
+      </p>
+
+      <div class="timeline-grid">
+        <button type="button" class="phase-btn active" data-phase="0">
+          <strong>1. Gaswolk trekt samen</strong>
+          <span>Zwaartekracht laat gas en stof samentrekken.</span>
+        </button>
+        <button type="button" class="phase-btn" data-phase="1">
+          <strong>2. Protoster ontstaat</strong>
+          <span>Het hart wordt dichter en warmer.</span>
+        </button>
+        <button type="button" class="phase-btn" data-phase="2">
+          <strong>3. Miljoenen graden</strong>
+          <span>De temperatuur stijgt tot miljoenen graden.</span>
+        </button>
+        <button type="button" class="phase-btn" data-phase="3">
+          <strong>4. Kernfusie start</strong>
+          <span>Waterstof verandert in helium en geeft energie.</span>
+        </button>
+      </div>
+
+      <div class="stage-viewer">
+        <div id="phase-orb" class="star-preview-orb" aria-hidden="true"></div>
+        <div>
+          <strong id="phase-title-out" style="font-size: 1.05rem; display: block;">1. Gaswolk trekt samen</strong>
+          <p id="phase-desc-out" style="font-size: 0.94rem; color: var(--text-secondary);">
+            Zwaartekracht trekt gas en stof naar binnen tot een dichtere kern ontstaat.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. HOOFDREEKS EVENWICHT (SLEEPREGELAAR MINIGAME) -->
+    <section id="hoofdreeks" class="module-card" data-reveal>
+      <div class="module-header">
+        <div>
+          <span class="module-step">Hoofdstuk 4 · De hoofdreeks</span>
+          <h2 class="module-title">Het lange stabiele leven: sterren in evenwicht</h2>
+        </div>
+        <span class="game-tag">Balans-minigame · +20 pt bij evenwicht</span>
+      </div>
+      <p class="module-desc">
+        Op de <strong>hoofdreeks</strong> zet een ster waterstof om in helium. <strong>Zwaartekracht</strong> trekt naar binnen en <strong>druk</strong> duwt naar buiten. Sleep de regelaar precies naar het groene middengebied om de ster stabiel te maken!
+      </p>
+
+      <div class="equilibrium-layout">
+        <div class="slider-panel">
+          <div class="force-labels">
+            <span style="color: var(--accent-cyan);">← Zwaartekracht (naar binnen)</span>
+            <span style="color: var(--accent-amber);">Druk (naar buiten) →</span>
+          </div>
+          <input id="equilibrium-slider" class="force-slider" type="range" min="0" max="100" value="22" aria-label="Balans tussen zwaartekracht en druk" />
+          <div class="meter-track" aria-hidden="true">
+            <div class="meter-target"></div>
+            <div id="meter-marker" class="meter-marker"></div>
+          </div>
+          <p id="equilibrium-status" style="font-size: 0.92rem; font-weight: 650; color: var(--text-secondary);">
+            Zwaartekracht wint nu — sleep naar rechts voor evenwicht!
+          </p>
+        </div>
+
+        <div class="sun-fact-panel">
+          <strong style="font-size: 1.02rem; color: var(--accent-amber);">☀️ De zon als voorbeeld</strong>
+          <p style="font-size: 0.92rem; color: var(--text-secondary);">
+            • Leeftijd: <strong>4,6 miljard jaar</strong> oud<br />
+            • Toekomst: nog circa <strong>5 miljard jaar</strong> op de hoofdreeks<br />
+            • Hoe meer massa een ster heeft, hoe sneller haar brandstof opraakt.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 & 6. FLIP-KAARTEN + DRAG & DROP ROUTE SORTER -->
+    <section id="routes" class="module-card" data-reveal>
+      <div class="module-header">
+        <div>
+          <span class="module-step">Hoofdstuk 5 &amp; 6 · Eén begin, twee eindes</span>
+          <h2 class="module-title">Zonachtige route vs. Zware-ster-route</h2>
+        </div>
+        <span class="game-tag">Flip-kaarten + Sleep-sorteerder (+50 pt)</span>
+      </div>
+      <p class="module-desc">
+        Alle sterren beginnen in dezelfde gaswolk, maar hun <strong>massa</strong> bepaalt hoe ze leven én eindigen. Klik eerst op beide kaarten en sleep daarna de eindstadia naar de juiste route.
+      </p>
+
+      <div class="routes-grid">
+        <div class="flip-box" data-flip="sun" role="button" tabindex="0" aria-label="Draai kaart zonachtige route om">
+          <div class="flip-card-inner">
+            <div class="flip-side">
+              <div>
+                <span class="kicker" style="margin-bottom: 0.4rem;">☀️ Zonachtige route</span>
+                <h3 style="font-size: 1.12rem;">Huidige zon → Rode reus → Planetaire nevel → Witte dwerg</h3>
+              </div>
+              <span style="font-size: 0.85rem; font-weight: 700; color: var(--accent-amber);">Klik om om te draaien (+15 pt)</span>
+            </div>
+            <div class="flip-side back">
+              <div>
+                <strong style="color: var(--accent-amber);">Zo eindigt een ster zoals de zon</strong>
+                <p style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.4rem;">
+                  Waterstof in de kern raakt op en de buitenlagen zwellen op tot <strong>rode reus</strong>. Daarna blaast ze een <strong>planetaire nevel</strong> weg en blijft een hete, aardgrote <strong>witte dwerg</strong> over.
+                </p>
+              </div>
+              <span style="font-size: 0.82rem; color: var(--accent-mint); font-weight: 700;">✓ Kaart gelezen</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flip-box" data-flip="heavy" role="button" tabindex="0" aria-label="Draai kaart zware-ster-route om">
+          <div class="flip-card-inner">
+            <div class="flip-side">
+              <div>
+                <span class="kicker" style="margin-bottom: 0.4rem; color: var(--accent-pink);">💥 Zware-ster-route</span>
+                <h3 style="font-size: 1.12rem;">Rode superreus → Supernova → Neutronenster of Zwart gat</h3>
+              </div>
+              <span style="font-size: 0.85rem; font-weight: 700; color: var(--accent-amber);">Klik om om te draaien (+15 pt)</span>
+            </div>
+            <div class="flip-side back">
+              <div>
+                <strong style="color: var(--accent-pink);">Explosief einde van een zware ster</strong>
+                <p style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.4rem;">
+                  Na een <strong>rode superreus</strong> en een <strong>ijzeren kern</strong> (die geen fusie-energie meer levert) volgt een <strong>supernova</strong>. Er blijft een extreem dichte <strong>neutronenster/pulsar</strong> of een <strong>zwart gat</strong> over.
+                </p>
+              </div>
+              <span style="font-size: 0.82rem; color: var(--accent-mint); font-weight: 700;">✓ Kaart gelezen</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="route-sorter">
+        <strong style="font-size: 0.98rem;">Minigame: Sleep elk begrip naar de juiste route (+10 pt per goed geplaatst kaartje)</strong>
+        <div class="stage-chips" id="route-chip-pool">
+          <div class="drag-token" draggable="true" data-route="sun" data-item="witte-dwerg">Witte dwerg</div>
+          <div class="drag-token" draggable="true" data-route="heavy" data-item="supernova">Supernova</div>
+          <div class="drag-token" draggable="true" data-route="sun" data-item="planetaire-nevel">Planetaire nevel</div>
+          <div class="drag-token" draggable="true" data-route="heavy" data-item="zwart-gat">Neutronenster / Zwart gat</div>
+        </div>
+
+        <div class="drop-lanes">
+          <div class="drop-lane" data-accept="sun">
+            <strong style="color: var(--accent-amber); font-size: 0.94rem;">☀️ Zonachtige route (lichtere ster)</strong>
+            <div class="lane-list" id="lane-sun"></div>
+          </div>
+
+          <div class="drop-lane" data-accept="heavy">
+            <strong style="color: var(--accent-pink); font-size: 0.94rem;">💥 Zware-ster-route (zware ster)</strong>
+            <div class="lane-list" id="lane-heavy"></div>
+          </div>
+        </div>
+        <p id="route-sorter-msg" class="status-note" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- 7. RECYCLING & QUIZ -->
+    <section id="quiz" class="module-card" data-reveal>
+      <div class="module-header">
+        <div>
+          <span class="module-step">Hoofdstuk 7 · Kosmische recycling &amp; Klasvragen</span>
+          <h2 class="module-title">Sterren recyclen het heelal &amp; Eindquiz</h2>
+        </div>
+        <span class="game-tag">Quizknoppen · +20 pt per goed antwoord</span>
+      </div>
+      <p class="module-desc">
+        Sterren maken nieuwe elementen zoals koolstof en zuurstof, stervende sterren verspreiden gas en stof, en nieuw gas en stof vormen weer sterren en planeten. Beantwoord de vragen hieronder!
+      </p>
+
+      <div class="quiz-grid">
+        <div class="quiz-card">
+          <h3>1. Waarom leven zware sterren korter dan zonachtige sterren?</h3>
+          <button type="button" class="quiz-btn" data-q="q1" data-ok="true">Ze verbruiken hun brandstof veel sneller door de hogere massa en druk.</button>
+          <button type="button" class="quiz-btn" data-q="q1" data-ok="false">Ze bevatten helemaal geen waterstof.</button>
+          <p id="msg-q1" class="status-note" aria-live="polite"></p>
+        </div>
+
+        <div class="quiz-card">
+          <h3>2. Welke elementen uit een ster/supernova heb jij misschien in je lichaam?</h3>
+          <button type="button" class="quiz-btn" data-q="q2" data-ok="true">Onder andere koolstof, zuurstof en ijzer.</button>
+          <button type="button" class="quiz-btn" data-q="q2" data-ok="false">Alleen waterstof dat in een supernova is gemaakt.</button>
+          <p id="msg-q2" class="status-note" aria-live="polite"></p>
+        </div>
+
+        <div class="quiz-card">
+          <h3>3. Waarom stopt kernfusie zodra een zware ster een ijzeren kern heeft?</h3>
+          <button type="button" class="quiz-btn" data-q="q3" data-ok="true">IJzer levert geen fusie-energie meer op.</button>
+          <button type="button" class="quiz-btn" data-q="q3" data-ok="false">IJzer koelt de ster direct af tot 0 graden.</button>
+          <p id="msg-q3" class="status-note" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="sources-bar">
+        Bronnen uit de les:
+        <a href="https://science.nasa.gov" target="_blank" rel="noopener noreferrer">NASA Science</a> ·
+        <a href="https://esawebb.org" target="_blank" rel="noopener noreferrer">ESA/Webb</a> ·
+        <a href="https://webbtelescope.org" target="_blank" rel="noopener noreferrer">NASA Webb</a> ·
+        <a href="https://chandra.si.edu" target="_blank" rel="noopener noreferrer">Chandra</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      let points = 0;
+      const pointsDisplay = document.getElementById('points-display');
+      const rankDisplay = document.getElementById('rank-display');
+
+      function updateRank() {
+        if (!rankDisplay) return;
+        if (points >= 200) rankDisplay.textContent = '🦊 Kosmische Legende';
+        else if (points >= 120) rankDisplay.textContent = '🚀 Sterren-Navigator';
+        else if (points >= 50) rankDisplay.textContent = '🪐 Wolk-Ontdekker';
+        else rankDisplay.textContent = '🦊 Ruimte-Cadet';
+      }
+
+      function addPoints(amount) {
+        if (typeof amount !== 'number' || Number.isNaN(amount) || amount <= 0) return;
+        points += amount;
+        if (pointsDisplay) pointsDisplay.textContent = `⭐ ${points} Sterrenpunten`;
+        updateRank();
+      }
+
+      // Smooth Section Reveal
+      const revealEls = Array.from(document.querySelectorAll('[data-reveal]'));
+      let observer = null;
+      if (typeof window.IntersectionObserver === 'function') {
+        observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) entry.target.classList.add('visible');
+            });
+          },
+          { threshold: 0.08 }
+        );
+        revealEls.forEach((el) => observer.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('visible'));
+      }
+
+      // 1. Unlock Cards
+      const unlockedAtoms = new Set();
+      document.querySelectorAll('[data-unlock]').forEach((card) => {
+        card.addEventListener('click', () => {
+          const id = card.getAttribute('data-unlock');
+          const body = card.querySelector('.atom-body');
+          const ptsEl = card.querySelector('.atom-pts');
+          if (body && body.getAttribute('data-reveal-text')) {
+            body.textContent = body.getAttribute('data-reveal-text');
+          }
+          if (ptsEl) ptsEl.textContent = '✓ Ontgrendeld';
+          card.classList.add('unlocked');
+
+          if (id && !unlockedAtoms.has(id)) {
+            unlockedAtoms.add(id);
+            addPoints(parseInt(card.getAttribute('data-pts') || '15', 10));
+          }
+        });
+      });
+
+      // 2. Drag & Drop (plus click fallback) Gravity Core Game
+      const gravityDropzone = document.getElementById('gravity-dropzone');
+      const gravityCount = document.getElementById('gravity-count');
+      const gravityHint = document.getElementById('gravity-hint');
+      const coreSphere = document.getElementById('core-sphere');
+      const resetGravityBtn = document.getElementById('reset-gravity-btn');
+      const particleTokens = Array.from(document.querySelectorAll('#particle-pool .drag-token'));
+      const capturedTokens = new Set();
+      let draggedParticleId = null;
+
+      function captureParticle(tokenId) {
+        if (!tokenId || capturedTokens.has(tokenId)) return;
+        const tokenEl = document.querySelector(`#particle-pool [data-token="${tokenId}"]`);
+        if (!tokenEl) return;
+
+        capturedTokens.add(tokenId);
+        tokenEl.classList.add('captured');
+        tokenEl.setAttribute('draggable', 'false');
+        addPoints(15);
+
+        const total = particleTokens.length;
+        const count = capturedTokens.size;
+        if (gravityCount) gravityCount.textContent = `Verzameld in kern: ${count} / ${total}`;
+        if (coreSphere) {
+          const scale = 1 + count * 0.12;
+          coreSphere.style.transform = `scale(${scale.toFixed(2)})`;
+          if (count === total) {
+            coreSphere.style.background = 'radial-gradient(circle at 35% 35%, #fef08a, #fb923c, #a855f7)';
+          }
+        }
+        if (gravityHint) {
+          gravityHint.textContent = count === total
+            ? 'Compleet! De gaswolk is samengeklonterd tot een dichte kern.'
+            : `Goed bezig! Sleep de overige ${total - count} deeltjes erbij.`;
+        }
+      }
+
+      particleTokens.forEach((token) => {
+        const tid = token.getAttribute('data-token');
+        token.addEventListener('dragstart', (e) => {
+          draggedParticleId = tid;
+          token.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.setData('text/plain', tid || '');
+            e.dataTransfer.effectAllowed = 'move';
+          }
+        });
+        token.addEventListener('dragend', () => {
+          token.classList.remove('dragging');
+          draggedParticleId = null;
+        });
+        // Tap fallback for touchscreens
+        token.addEventListener('click', () => {
+          captureParticle(tid);
+        });
+      });
+
+      if (gravityDropzone) {
+        gravityDropzone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          gravityDropzone.classList.add('drag-over');
+        });
+        gravityDropzone.addEventListener('dragleave', () => {
+          gravityDropzone.classList.remove('drag-over');
+        });
+        gravityDropzone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          gravityDropzone.classList.remove('drag-over');
+          const transferred = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+          captureParticle(transferred || draggedParticleId);
+        });
+      }
+
+      if (resetGravityBtn) {
+        resetGravityBtn.addEventListener('click', () => {
+          capturedTokens.clear();
+          particleTokens.forEach((t) => {
+            t.classList.remove('captured', 'dragging');
+            t.setAttribute('draggable', 'true');
+          });
+          if (gravityCount) gravityCount.textContent = `Verzameld in kern: 0 / ${particleTokens.length}`;
+          if (gravityHint) gravityHint.textContent = 'Sleep de deeltjes hierheen om ze samen te trekken!';
+          if (coreSphere) {
+            coreSphere.style.transform = 'scale(1)';
+            coreSphere.style.background = 'radial-gradient(circle at 35% 35%, #bae6fd, #38bdf8, #6366f1)';
+          }
+        });
+      }
+
+      // 3. 4-Step Timeline
+      const phaseBtns = Array.from(document.querySelectorAll('.phase-btn'));
+      const phaseOrb = document.getElementById('phase-orb');
+      const phaseTitleOut = document.getElementById('phase-title-out');
+      const phaseDescOut = document.getElementById('phase-desc-out');
+      const visitedPhases = new Set(['0']);
+
+      const phasesInfo = [
+        {
+          title: '1. Gaswolk trekt samen',
+          desc: 'Zwaartekracht trekt gas en stof naar binnen tot een dichtere kern ontstaat.',
+          scale: 'scale(0.86)',
+          bg: 'radial-gradient(circle at 35% 35%, #a5f3fc, #6366f1, #1e1b4b)'
+        },
+        {
+          title: '2. Protoster ontstaat',
+          desc: 'Het hart wordt dichter en warmer terwijl meer gas naar het centrum valt.',
+          scale: 'scale(0.96)',
+          bg: 'radial-gradient(circle at 35% 35%, #fed7aa, #fb923c, #9333ea)'
+        },
+        {
+          title: '3. Miljoenen graden',
+          desc: 'De temperatuur in de kern stijgt tot miljoenen graden door de hoge druk.',
+          scale: 'scale(1.06)',
+          bg: 'radial-gradient(circle at 35% 35%, #fef08a, #f97316, #db2777)'
+        },
+        {
+          title: '4. Kernfusie start',
+          desc: 'Waterstof verandert in helium en geeft energie: een stralende ster is geboren!',
+          scale: 'scale(1.14)',
+          bg: 'radial-gradient(circle at 35% 35%, #fef9c3, #fbbf24, #fb923c)'
+        }
+      ];
+
+      phaseBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-phase') || '0', 10);
+          phaseBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const info = phasesInfo[idx];
+          if (info) {
+            if (phaseTitleOut) phaseTitleOut.textContent = info.title;
+            if (phaseDescOut) phaseDescOut.textContent = info.desc;
+            if (phaseOrb) {
+              phaseOrb.style.transform = info.scale;
+              phaseOrb.style.background = info.bg;
+            }
+          }
+          if (!visitedPhases.has(String(idx))) {
+            visitedPhases.add(String(idx));
+            addPoints(10);
+          }
+        });
+      });
+
+      // 4. Equilibrium Slider Game
+      const eqSlider = document.getElementById('equilibrium-slider');
+      const meterMarker = document.getElementById('meter-marker');
+      const eqStatus = document.getElementById('equilibrium-status');
+      let eqSolved = false;
+
+      if (eqSlider) {
+        eqSlider.addEventListener('input', () => {
+          const val = parseInt(eqSlider.value, 10);
+          if (meterMarker) meterMarker.style.width = `${val}%`;
+          if (!eqStatus) return;
+
+          if (val >= 44 && val <= 56) {
+            eqStatus.textContent = '✓ Evenwicht bereikt! Zwaartekracht en druk houden de ster stabiel op de hoofdreeks.';
+            eqStatus.style.color = '#34d399';
+            if (!eqSolved) {
+              eqSolved = true;
+              addPoints(20);
+            }
+          } else if (val < 44) {
+            eqStatus.textContent = 'Zwaartekracht trekt te sterk naar binnen — sleep iets naar rechts.';
+            eqStatus.style.color = '#38bdf8';
+          } else {
+            eqStatus.textContent = 'Druk duwt te sterk naar buiten — sleep iets naar links.';
+            eqStatus.style.color = '#fbbf24';
+          }
+        });
+      }
+
+      // 5 & 6. Flip Cards
+      const flippedCards = new Set();
+      document.querySelectorAll('[data-flip]').forEach((box) => {
+        const flip = () => {
+          box.classList.toggle('flipped');
+          const key = box.getAttribute('data-flip');
+          if (key && !flippedCards.has(key)) {
+            flippedCards.add(key);
+            addPoints(15);
+          }
+        };
+        box.addEventListener('click', flip);
+        box.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            flip();
+          }
+        });
+      });
+
+      // Drag & Drop Route Sorter
+      const routeChips = Array.from(document.querySelectorAll('#route-chip-pool .drag-token'));
+      const dropLanes = Array.from(document.querySelectorAll('.drop-lane'));
+      const routeSorterMsg = document.getElementById('route-sorter-msg');
+      const sortedItems = new Set();
+      let draggedRouteChip = null;
+
+      function placeRouteChip(chipEl, targetLane) {
+        if (!chipEl || !targetLane) return;
+        const itemKey = chipEl.getAttribute('data-item');
+        const correctRoute = chipEl.getAttribute('data-route');
+        const laneRoute = targetLane.getAttribute('data-accept');
+        if (!itemKey || sortedItems.has(itemKey)) return;
+
+        if (correctRoute === laneRoute) {
+          sortedItems.add(itemKey);
+          chipEl.classList.add('captured');
+          chipEl.setAttribute('draggable', 'false');
+          const list = targetLane.querySelector('.lane-list');
+          if (list) {
+            const pill = document.createElement('span');
+            pill.className = 'sorted-pill';
+            pill.textContent = `✓ ${chipEl.textContent}`;
+            list.appendChild(pill);
+          }
+          addPoints(10);
+          if (routeSorterMsg) {
+            routeSorterMsg.textContent = sortedItems.size === routeChips.length
+              ? 'Alle eindstadia staan in de juiste route!'
+              : `Goed gesorteerd: "${chipEl.textContent}" (+10 pt)`;
+          }
+        } else if (routeSorterMsg) {
+          routeSorterMsg.textContent = `Dat past bij de andere route — probeer het andere vak!`;
+        }
+      }
+
+      routeChips.forEach((chip) => {
+        chip.addEventListener('dragstart', (e) => {
+          draggedRouteChip = chip;
+          chip.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.setData('text/plain', chip.getAttribute('data-item') || '');
+          }
+        });
+        chip.addEventListener('dragend', () => {
+          chip.classList.remove('dragging');
+          draggedRouteChip = null;
+        });
+        // Click fallback on touch devices
+        chip.addEventListener('click', () => {
+          const targetRoute = chip.getAttribute('data-route');
+          const matchingLane = document.querySelector(`.drop-lane[data-accept="${targetRoute}"]`);
+          placeRouteChip(chip, matchingLane);
+        });
+      });
+
+      dropLanes.forEach((lane) => {
+        lane.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          lane.classList.add('drag-over');
+        });
+        lane.addEventListener('dragleave', () => {
+          lane.classList.remove('drag-over');
+        });
+        lane.addEventListener('drop', (e) => {
+          e.preventDefault();
+          lane.classList.remove('drag-over');
+          const itemKey = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+          const chipEl = itemKey
+            ? document.querySelector(`#route-chip-pool [data-item="${itemKey}"]`)
+            : draggedRouteChip;
+          placeRouteChip(chipEl, lane);
+        });
+      });
+
+      // 7. Quiz Buttons
+      const solvedQuizzes = new Set();
+      document.querySelectorAll('.quiz-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const q = btn.getAttribute('data-q') || '';
+          const ok = btn.getAttribute('data-ok') === 'true';
+          const msgEl = document.getElementById(`msg-${q}`);
+
+          document.querySelectorAll(`.quiz-btn[data-q="${q}"]`).forEach((sib) => {
+            sib.classList.remove('correct', 'wrong');
+          });
+
+          if (ok) {
+            btn.classList.add('correct');
+            if (msgEl) msgEl.textContent = '✓ Helemaal goed!';
+            if (!solvedQuizzes.has(q)) {
+              solvedQuizzes.add(q);
+              addPoints(20);
+            }
+          } else {
+            btn.classList.add('wrong');
+            if (msgEl) msgEl.textContent = 'Nog niet — lees de uitleg erboven nog eens na.';
+          }
+        });
+      });
+
+      window.addEventListener('pagehide', () => {
+        if (observer) observer.disconnect();
+      });
+    })();
+  </script>
+</body>
+</html>
